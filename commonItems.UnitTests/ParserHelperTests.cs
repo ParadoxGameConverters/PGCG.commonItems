@@ -573,6 +573,46 @@ public sealed class ParserHelperTests {
 	}
 
 	[Fact]
+	public void IgnoreItemIgnoresHsv360AndUppercaseHsvColors() {
+		var reader1 = new BufferedReader("= hsv360 { 205 60 60 } More text");
+		var reader2 = new BufferedReader("= hsv360{ 20 80 80 } More text");
+		var reader3 = new BufferedReader("= HSV { 0.1 1.0 0.6 } More text");
+		ParserHelpers.IgnoreItem(reader1);
+		ParserHelpers.IgnoreItem(reader2);
+		ParserHelpers.IgnoreItem(reader3);
+
+		Assert.Equal(" More text", reader1.ReadToEnd());
+		Assert.Equal(" More text", reader2.ReadToEnd());
+		Assert.Equal(" More text", reader3.ReadToEnd());
+	}
+
+	[Fact]
+	public void IgnoreItemIgnoresHsv360StringsWithoutBreakingParsing() {
+		var reader = new BufferedReader("= hsv360 next_parameter = 69 More text");
+		ParserHelpers.IgnoreItem(reader);
+
+		Assert.Equal("next_parameter = 69 More text", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void IgnoredHsv360ColorDoesNotSwallowTheRestOfTheBlock() {
+		var reader = new BufferedReader("color = hsv360{ 20 80 80 }\nunit_color = hsv360 { 0 0 100 }\ncountry_type = colonial\n");
+		var definition = new Definition(reader);
+
+		Assert.Equal("colonial", definition.CountryType);
+	}
+
+	private sealed class Definition : Parser {
+		public Definition(BufferedReader reader) {
+			RegisterKeyword("country_type", r => CountryType = r.GetString());
+			RegisterRegex(CommonRegexes.Catchall, ParserHelpers.IgnoreItem);
+			ParseStream(reader);
+		}
+
+		public string? CountryType { get; private set; }
+	}
+
+	[Fact]
 	public void GetLongGetsLongAfterEquals() {
 		var reader = new BufferedReader(" = 123456789012345");
 

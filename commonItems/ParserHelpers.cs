@@ -6,7 +6,7 @@ public static class ParserHelpers {
 		if (next is "=" or "?=") {
 			next = Parser.GetNextLexeme(reader);
 		}
-		if (next is "rgb" or "hsv") { // Needed for ignoring color. Example: "color = rgb { 2 4 8 }"
+		if (next is "rgb" or "hsv" or "HSV" or "hsv360") { // Needed for ignoring color. Example: "color = rgb { 2 4 8 }"
 			if ((char)reader.Peek() == '{') {
 				next = Parser.GetNextLexeme(reader);
 			} else { // don't go further in cases like "type = rgb"
