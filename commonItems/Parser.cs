@@ -359,12 +359,61 @@ public class Parser {
 		return string.IsNullOrEmpty(token) ? null : token;
 	}
 
+	// Skips whitespace and comments, and consumes an "=" or "?=" if that's what comes next. Anything else is left in the reader.
+	private static bool StartsWithEquals(BufferedReader reader) {
+		while (true) {
+			var character = reader.Peek();
+			if (character == -1) {
+				return false;
+			}
+			if (char.IsWhiteSpace((char)character)) {
+				reader.Read();
+				continue;
+			}
+			if (character == '#') {
+				reader.SkipRestOfLine();
+				continue;
+			}
+			break;
+		}
+
+		if (reader.Peek() == '=') {
+			reader.Read();
+			return true;
+		}
+		if (reader.Peek() == '?') {
+			reader.Read();
+			if (reader.Peek() == '=') {
+				reader.Read();
+				return true;
+			}
+			reader.PushBack('?');
+		}
+		return false;
+	}
+
 	/// <summary>
 	///  Parses a stream in a buffered reader, does not absorb UTF8-BOM.
 	/// </summary>
 	public void ParseStream(BufferedReader reader) {
 		var braceDepth = 0;
 		var value = false; // tracker to indicate whether we reached the value part of key=value pair
+		scalar = null;
+
+		// An item's value is meant to be a block. Should it be a lone value instead (religion = none), we note it down and stop there,
+		// instead of parsing whatever comes after it as if it were ours. We look at the start only: a file, or a bare block, is left as is.
+		if (StartsWithEquals(reader)) {
+			var next = GetNextTokenWithoutMatching(reader);
+			if (string.IsNullOrEmpty(next)) {
+				return;
+			}
+			if (next != "{") {
+				scalar = next.RemQuotes();
+				return;
+			}
+			value = true;
+			braceDepth = 1;
+		}
 
 		while (true) {
 			var token = GetNextToken(reader);
@@ -399,6 +448,18 @@ public class Parser {
 			}
 		}
 	}
+
+	/// <summary>
+	/// Whether the last parsed stream was a lone value where a block was expected, as in "religion = none".
+	/// Reset on each call to <see cref="ParseStream"/>.
+	/// </summary>
+	public bool FoundScalar() => scalar is not null;
+
+	/// <summary>
+	/// The lone value found where a block was expected, as in "religion = none", or null if the parsed stream was a block.
+	/// Reset on each call to <see cref="ParseStream"/>.
+	/// </summary>
+	public string? GetScalar() => scalar;
 
 	private static void FastForwardTo0Depth(BufferedReader reader, ref int braceDepth, StringBuilder tokensSoFar) {
 		while (braceDepth != 0) {
@@ -496,4 +557,5 @@ public class Parser {
 
 	private readonly Dictionary<string, AbstractDelegate> keywordRules = new();
 	private readonly List<(Regex regex, AbstractDelegate fun)> regexRules = [];
+	private string? scalar; // the lone value we found where a block should have been.
 }

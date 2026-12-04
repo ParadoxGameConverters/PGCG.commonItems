@@ -42,6 +42,7 @@ Parses Paradox-format streams and files, dispatching tokens to registered handle
 *   RegisterRegex(regex, handler) - register a regular expression rule
 *   Handlers come in two shapes: `Del(reader, keyword)` and `SimpleDel(reader)`
 *   ParseStream(reader), ParseFile(path), ParseFolder(...), ParseGameFolder(...), and ParseGameFile(...) - the game-folder variants read through a ModFilesystem
+*   ParseStream reads a block ("= { ... }"). When the item holds a lone value instead ("religion = none"), it notes just that value and stops without swallowing what follows; FoundScalar() reports whether that happened and GetScalar() returns the value. Both are reset on each ParseStream
 *   Quoted tokens are automatically retried without quotes, so handlers registered for unquoted keywords still match quoted input
 *   Construction with `implicitVariableHandling: true` automatically captures `@var = value` assignments into the reader's Variables
 *   AbsorbBOM(reader) - skips a leading byte-order mark

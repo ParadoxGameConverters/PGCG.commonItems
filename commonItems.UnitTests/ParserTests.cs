@@ -510,4 +510,104 @@ public sealed class ParserTests {
 			Assert.DoesNotContain(unexpectedFile, outputStr);
 		}
 	}
+
+	[Fact]
+	public void LoneValueWhereBlockShouldBeIsNotedAndNothingIsSwallowed() {
+		// religion_a = none used to read on into religion_b and parse it as if it belonged to religion_a.
+		var reader = new BufferedReader("religion_a = none\nreligion_b = { color = red }\n");
+
+		var colors = new Dictionary<string, string>();
+		var scalars = new Dictionary<string, string>();
+		var religionsParser = new Parser();
+		religionsParser.RegisterRegex(CommonRegexes.Catchall, (religionReader, religion) => {
+			var color = string.Empty;
+			var religionParser = new Parser();
+			religionParser.RegisterKeyword("color", colorReader => color = colorReader.GetString());
+			religionParser.ParseStream(religionReader);
+			if (religionParser.FoundScalar()) {
+				scalars[religion] = religionParser.GetScalar()!;
+			} else {
+				colors[religion] = color;
+			}
+		});
+		religionsParser.ParseStream(reader);
+
+		Assert.Single(scalars);
+		Assert.Equal("none", scalars["religion_a"]);
+		Assert.Single(colors);
+		Assert.Equal("red", colors["religion_b"]);
+	}
+
+	[Fact]
+	public void QuotedLoneValuesAreUnquoted() {
+		var reader = new BufferedReader("= \"none\" key = value");
+		var parser = new Parser();
+
+		parser.ParseStream(reader);
+
+		Assert.True(parser.FoundScalar());
+		Assert.Equal("none", parser.GetScalar());
+		Assert.Equal(" key = value", reader.ReadToEnd()); // the rest is left alone.
+	}
+
+	[Fact]
+	public void LoneValueIsForgottenOnNextParse() {
+		var parser = new Parser();
+
+		parser.ParseStream(new BufferedReader("= none"));
+		Assert.True(parser.FoundScalar());
+		parser.ParseStream(new BufferedReader("= { }"));
+
+		Assert.False(parser.FoundScalar());
+		Assert.Null(parser.GetScalar());
+	}
+
+	[Theory]
+	[InlineData("= { key = value }")]
+	[InlineData("?= { key = value }")]
+	[InlineData("key = value\nkey2 = value2")]
+	[InlineData("{ key = value }")]
+	public void BlocksAndFilesAreNotLoneValues(string input) {
+		var value = string.Empty;
+		var parser = new Parser();
+		parser.RegisterKeyword("key", reader => value = reader.GetString());
+		parser.IgnoreUnregisteredItems();
+
+		parser.ParseStream(new BufferedReader(input));
+
+		Assert.False(parser.FoundScalar());
+		Assert.Equal("value", value);
+	}
+
+	[Fact]
+	public void CommentsBeforeLoneValuesAreSkipped() {
+		var reader = new BufferedReader("  # we're not sure about this one\n\t= none\nkey = value");
+		var parser = new Parser();
+
+		parser.ParseStream(reader);
+
+		Assert.True(parser.FoundScalar());
+		Assert.Equal("none", parser.GetScalar());
+	}
+
+	[Fact]
+	public void LoneValuesOnExistsEqualsAreNoted() {
+		var parser = new Parser();
+
+		parser.ParseStream(new BufferedReader("?= none"));
+
+		Assert.True(parser.FoundScalar());
+		Assert.Equal("none", parser.GetScalar());
+	}
+
+	[Fact]
+	public void NoValueAfterEqualsIsNotALoneValue() {
+		var reader = new BufferedReader("= # nothing to see here\n");
+		var parser = new Parser();
+
+		parser.ParseStream(reader);
+
+		Assert.False(parser.FoundScalar());
+		Assert.Null(parser.GetScalar());
+	}
 }
