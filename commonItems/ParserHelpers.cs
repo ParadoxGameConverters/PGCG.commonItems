@@ -7,6 +7,11 @@ public static class ParserHelpers {
 			next = Parser.GetNextLexeme(reader);
 		}
 		if (next is "rgb" or "hsv" or "HSV" or "hsv360") { // Needed for ignoring color. Example: "color = rgb { 2 4 8 }"
+			// Melted saves put the brace on a line of its own: "color2=rgb\n\t\t\t{ 2 4 8 }".
+			int peeked;
+			while ((peeked = reader.Peek()) != -1 && char.IsWhiteSpace((char)peeked)) {
+				reader.Read();
+			}
 			if ((char)reader.Peek() == '{') {
 				next = Parser.GetNextLexeme(reader);
 			} else { // don't go further in cases like "type = rgb"

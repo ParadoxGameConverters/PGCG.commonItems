@@ -613,6 +613,25 @@ public sealed class ParserHelperTests {
 	}
 
 	[Fact]
+	public void IgnoreItemIgnoresColorWithBraceOnItsOwnLine() {
+		// Melted saves write colors as "color2=rgb", a newline, and the braces below.
+		var reader = new BufferedReader("= rgb\n\t\t\t{\n\t\t\t\t216 164 43\n\t\t\t} More text");
+		ParserHelpers.IgnoreItem(reader);
+
+		Assert.Equal(" More text", reader.ReadLine());
+	}
+
+	[Fact]
+	public void IgnoredColorWithBraceOnItsOwnLineDoesNotSwallowWhatComesAfterTheBlock() {
+		// The braces left behind used to cost the block its closing brace, and the block went on to eat whatever followed it.
+		var reader = new BufferedReader("= {\n\t\t\tcolor2=rgb\n\t\t\t{\n\t\t\t\t216 164 43\n\t\t\t}\n\t\t\tcountry_type=Real\n\t\t}\n\t\t7={\n\t\t\tcountry_type=Next\n\t\t}\n");
+		var definition = new Definition(reader);
+
+		Assert.Equal("Real", definition.CountryType);
+		Assert.Equal("7={\n\t\t\tcountry_type=Next\n\t\t}", reader.ReadToEnd().Trim());
+	}
+
+	[Fact]
 	public void GetLongGetsLongAfterEquals() {
 		var reader = new BufferedReader(" = 123456789012345");
 
