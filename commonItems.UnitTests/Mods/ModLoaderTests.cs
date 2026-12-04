@@ -3,6 +3,7 @@ using commonItems.Mods;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Threading;
 using Xunit;
 using ModList = System.Collections.Generic.List<commonItems.Mods.Mod>;
@@ -13,11 +14,15 @@ namespace commonItems.UnitTests.Mods;
 [CollectionDefinition("Sequential", DisableParallelization = true)]
 public sealed class ModLoaderTests {
 	private const string TestFilesPath = "TestFiles";
+	private static readonly string[] ModDirectories = [
+		Path.Combine(TestFilesPath, "mod"),
+		Path.Combine(TestFilesPath, "SteamModsFolder", "529340"),
+	];
 	private readonly GameVersion installedGameVersion = new("1.31");
 	private static readonly Lock ConsoleLock = new();
 
 	[Fact]
-	public void ModsCanBeLocatedUnpackedAndUpdated() {
+	public void ModsByPathCanBeLocatedUnpackedAndUpdated() {
 		var incomingMods = new ModList {
 			new("Some mod", "mod/themod.mod"), // mod's in fact named "The Mod" in the file
 		};
@@ -32,6 +37,116 @@ public sealed class ModLoaderTests {
 			item => Assert.Equal("Packed Mod", item),
 			item => Assert.Equal("Missing Mod", item)
 		);
+	}
+	[Fact]
+	public void ModsByNameCanBeLocatedUnpackedAndUpdated() {
+		var incomingMods = new ModList {
+			new("The Mod", string.Empty), // no path given, old-style mod input
+		};
+
+		var modLoader = new ModLoader();
+		modLoader.LoadMods(TestFilesPath, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+		var mods = modLoader.UsableMods;
+
+		var mod = Assert.Single(mods);
+		Assert.Equal(new Mod("The Mod", Path.Combine(TestFilesPath, "mod", "themod")), mod);
+		Assert.Collection(mod.Dependencies,
+			item => Assert.Equal("Packed Mod", item),
+			item => Assert.Equal("Missing Mod", item)
+		);
+	}
+	[Fact]
+	public void ModsWithStalePathsCanBeLocatedByName() {
+		var incomingMods = new ModList {
+			new("The Mod", "mod/renamedthemod.mod"), // mod file no longer has this name
+		};
+
+		var modLoader = new ModLoader();
+		modLoader.LoadMods(TestFilesPath, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+		var mods = modLoader.UsableMods;
+
+		var mod = Assert.Single(mods);
+		Assert.Equal(new Mod("The Mod", Path.Combine(TestFilesPath, "mod", "themod")), mod);
+	}
+	[Fact]
+	public void MetadataModsByFolderPathCanBeLocated() {
+		var incomingMods = new ModList {
+			new("", "C:/Program Files (x86)/Steam/steamapps/workshop/content/529340/the_metadata_mod_two/"), // saved on another machine
+			new("", "D:/Somewhere/Else/mod/the_metadata_mod"),
+		};
+
+		var modLoader = new ModLoader();
+		modLoader.LoadMods(ModDirectories, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+		var mods = modLoader.UsableMods;
+
+		Assert.Equal(2, mods.Count);
+		Assert.Equal(new Mod("The Metadata Mod Two", Path.Combine(TestFilesPath, "SteamModsFolder", "529340", "the_metadata_mod_two")), mods[0]);
+		Assert.Equal(new Mod("The Metadata Mod", Path.Combine(TestFilesPath, "mod", "the_metadata_mod")), mods[1]);
+		Assert.Equal(new[] { "replaced/path", "replaced/path/two" }, mods[1].ReplacedFolders);
+	}
+	[Fact]
+	public void MetadataModsByNameCanBeLocated() {
+		var incomingMods = new ModList {
+			new("The Metadata Mod", string.Empty), // no path given, old-style mod input
+		};
+
+		var modLoader = new ModLoader();
+		modLoader.LoadMods(TestFilesPath, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+		var mods = modLoader.UsableMods;
+
+		var mod = Assert.Single(mods);
+		Assert.Equal(new Mod("The Metadata Mod", Path.Combine(TestFilesPath, "mod", "the_metadata_mod")), mod);
+	}
+	[Fact]
+	public void MetadataModsByFolderPathMissingOnDiskAreDiscarded() {
+		var incomingMods = new ModList {
+			new("", "C:/Program Files (x86)/Steam/steamapps/workshop/content/3450310/3600623918/"),
+		};
+
+		var modLoader = new ModLoader();
+		modLoader.LoadMods(ModDirectories, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+
+		Assert.Empty(modLoader.UsableMods);
+	}
+	[Fact]
+	public void MultipleModDirectoriesCanBeLoaded() {
+		var incomingMods = new ModList {
+			new("The Mod", string.Empty), // no path given, old-style mod input
+			new("The Metadata Mod Two", string.Empty),
+			new("The Metadata Mod", string.Empty),
+			new("Steam Mod", string.Empty), // only present in the second mod directory, as "steam_mod.mod"
+		};
+
+		var modLoader = new ModLoader();
+		modLoader.LoadMods(ModDirectories, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+		var mods = modLoader.UsableMods;
+
+		Assert.Equal(4, mods.Count);
+		Assert.Equal(new Mod("The Mod", Path.Combine(TestFilesPath, "mod", "themod")), mods[0]);
+		Assert.Equal(new Mod("The Metadata Mod Two", Path.Combine(TestFilesPath, "SteamModsFolder", "529340", "the_metadata_mod_two")), mods[1]);
+		Assert.Equal(new Mod("The Metadata Mod", Path.Combine(TestFilesPath, "mod", "the_metadata_mod")), mods[2]);
+		Assert.Equal(new Mod("Steam Mod", Path.Combine(TestFilesPath, "SteamModsFolder", "529340", "steam_mod")), mods[3]);
+	}
+	[Fact]
+	public void NoModDirectoriesAreHandledGracefully() {
+		string consoleOutput;
+		List<Mod> usableMods;
+		lock (ConsoleLock) {
+			var output = new StringWriter();
+			var originalOut = Console.Out;
+			Console.SetOut(output);
+			try {
+				var modLoader = new ModLoader();
+				modLoader.LoadMods([], new ModList { new("The Mod", string.Empty) }, installedGameVersion, throwForOutOfDateMods: false);
+				usableMods = modLoader.UsableMods;
+				consoleOutput = output.ToString();
+			} finally {
+				Console.SetOut(originalOut);
+			}
+		}
+
+		Assert.Empty(usableMods);
+		Assert.Contains("[INFO] No mod directories were provided. Skipping mod processing.", consoleOutput);
 	}
 	[Fact]
 	public void BrokenMissingAndNonexistentModsAreDiscarded() {
@@ -86,6 +201,92 @@ public sealed class ModLoaderTests {
 
 		Assert.Empty(usableMods);
 		Assert.False(Directory.Exists(Path.Combine("mods", "brokenpacked")));
+	}
+
+	[Fact]
+	public void PartiallyExtractedModsAreCleanedUp() {
+		const string uncompressedFolderName = "evilpacked";
+		var tempPath = Path.Combine(Path.GetTempPath(), $"commonItems-ModLoaderTests-{Guid.NewGuid()}");
+		var modsFolderPath = Path.Combine(tempPath, "mod");
+		var zipPath = Path.Combine(modsFolderPath, "evilpacked.zip");
+		var uncompressedPath = Path.Combine("mods", uncompressedFolderName);
+		try {
+			Directory.CreateDirectory(modsFolderPath);
+			using (var zipStream = File.Create(zipPath)) {
+				using var zipArchive = new ZipArchive(zipStream, ZipArchiveMode.Create);
+				var validEntry = zipArchive.CreateEntry("valid.txt");
+				using (var writer = new StreamWriter(validEntry.Open())) {
+					writer.Write("valid");
+				}
+				zipArchive.CreateEntry("../escape.txt"); // makes extraction fail halfway through
+			}
+			File.WriteAllText(Path.Combine(modsFolderPath, "evilpacked.mod"),
+				"name=\"Evil Packed Mod\"\n" +
+				$"archive=\"{zipPath.Replace('\\', '/')}\"\n");
+
+			var incomingMods = new ModList { new("evil packed mod", "mod/evilpacked.mod") };
+			var modLoader = new ModLoader();
+			modLoader.LoadMods(tempPath, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+
+			Assert.Empty(modLoader.UsableMods);
+			Assert.False(Directory.Exists(uncompressedPath));
+		} finally {
+			if (Directory.Exists(tempPath)) {
+				Directory.Delete(tempPath, recursive: true);
+			}
+			if (Directory.Exists(uncompressedPath)) {
+				Directory.Delete(uncompressedPath, recursive: true);
+			}
+		}
+	}
+
+	[Fact]
+	public void SortModsOrdersModsByDependencies() {
+		var modLoader = new ModLoader();
+		modLoader.UsableMods.Add(new Mod("Dependent mod", "dependent", ["Base mod"]));
+		modLoader.UsableMods.Add(new Mod("Independent mod", "independent"));
+		modLoader.UsableMods.Add(new Mod("Base mod", "base"));
+
+		modLoader.SortMods();
+
+		// Matches upstream: mods nothing depends on come first, so dependencies end up last.
+		Assert.Collection(modLoader.UsableMods,
+			mod => Assert.Equal("Dependent mod", mod.Name),
+			mod => Assert.Equal("Independent mod", mod.Name),
+			mod => Assert.Equal("Base mod", mod.Name));
+	}
+
+	[Fact]
+	public void SortModsThrowsForMissingDependencies() {
+		var modLoader = new ModLoader();
+		modLoader.UsableMods.Add(new Mod("First mod", "first", ["Second mod"]));
+		modLoader.UsableMods.Add(new Mod("Second mod", "second", ["First mod"]));
+
+		var exception = Assert.Throws<ArgumentException>(() => modLoader.SortMods());
+
+		Assert.Equal("A mod dependency was missing.", exception.Message);
+	}
+
+	[Fact]
+	public void LoadModsLogsModDirectoriesAndInvalidMods() {
+		string consoleOutput;
+		lock (ConsoleLock) {
+			var output = new StringWriter();
+			var originalOut = Console.Out;
+			Console.SetOut(output);
+			try {
+				var incomingMods = new ModList { new("The Mod", string.Empty) };
+				var modLoader = new ModLoader();
+				modLoader.LoadMods(TestFilesPath, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+				consoleOutput = output.ToString();
+			} finally {
+				Console.SetOut(originalOut);
+			}
+		}
+
+		Assert.Contains("[INFO] \tMods directories are:", consoleOutput);
+		Assert.Contains($"\t\t-> [{Path.Combine(TestFilesPath, "mod")}]", consoleOutput);
+		Assert.Contains($"[WARN] \t\t\t! Mod at {Path.Combine(TestFilesPath, "mod", "brokenmod.mod")} is invalid.", consoleOutput);
 	}
 
 	[Fact]

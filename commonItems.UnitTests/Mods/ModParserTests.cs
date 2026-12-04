@@ -1,5 +1,7 @@
 ﻿using commonItems.Mods;
 using AwesomeAssertions;
+using System.IO;
+using System.Text;
 using Xunit;
 
 namespace commonItems.UnitTests.Mods;
@@ -106,6 +108,45 @@ public sealed class ModParserTests {
 		Assert.True(mod3.IsCompressed());
 	}
 
+	[Fact]
+	public void MetadataCanBeParsed() {
+		var mod = new ModParser();
+		mod.ParseMetadata("TestFiles/mod/the_metadata_mod/.metadata/metadata.json");
+
+		Assert.Equal("The Metadata Mod", mod.Name);
+		Assert.Equal(Path.Combine("mod", "the_metadata_mod"), mod.Path);
+		mod.ReplacedPaths.Should().Equal("replaced/path", "replaced/path/two");
+		Assert.True(mod.IsValid());
+		Assert.False(mod.IsCompressed());
+	}
+	[Fact]
+	public void MetadataCanBeParsedFromStream() {
+		const string json = """
+			{
+			  "name": "Streamed Mod",
+			  "game_custom_data": {
+			    "replace_paths": [ "replaced/path", "replaced/path/two" ]
+			  }
+			}
+			""";
+		using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+		var mod = new ModParser();
+		mod.ParseMetadata(stream);
+
+		Assert.Equal("Streamed Mod", mod.Name);
+		Assert.Empty(mod.Path); // the path is only derived when parsing a file
+		mod.ReplacedPaths.Should().Equal("replaced/path", "replaced/path/two");
+	}
+	[Fact]
+	public void MissingMetadataFileLeavesNameEmptyButPathDerived() {
+		var mod = new ModParser();
+		mod.ParseMetadata("some_nonexistent_path/empty_mod/.metadata/metadata.json");
+
+		Assert.Empty(mod.Name);
+		Assert.Equal(Path.Combine("some_nonexistent_path", "empty_mod"), mod.Path);
+		Assert.Empty(mod.ReplacedPaths);
+		Assert.False(mod.IsValid());
+	}
 	[Fact]
 	public void PathCanBeUpdated() {
 		var reader = new BufferedReader(
