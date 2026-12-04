@@ -284,12 +284,15 @@ Represents a game mod: name, path, supported game version, dependencies, and rep
 #### ModParser.cs
 A parser for .mod files:
 *   ParseMod(file) / ParseMod(reader) - reads "name", "path"/"archive", "dependencies", "replace_path", and "supported_version"
+*   ParseMetadata(file) / ParseMetadata(stream) - reads "name" and "game_custom_data"/"replace_paths" from a metadata mod's .metadata/metadata.json (Victoria 3, Europa Universalis 5)
 *   IsValid() - whether name and path were both found
 *   IsCompressed() - whether the mod is an archive (zip/bin)
 
 #### ModLoader.cs
 Loads and verifies the mods referenced by a savegame:
-*   LoadMods(gameDocumentsPath, incomingMods, gameVersion, throwForOutOfDateMods) - verifies mod files, unpacks compressed mods into the converter's folder, checks game-version compatibility (throwing UserErrorException for incompatible mods if requested), and fills UsableMods
+*   LoadMods(gameDocumentsPath, incomingMods, gameVersion, throwForOutOfDateMods) - verifies mod files, unpacks compressed mods into the converter's folder, checks game-version compatibility (throwing UserErrorException for incompatible mods if requested), and fills UsableMods. Savegames that only list mod names (no paths) as well as metadata mods recorded by their folder path (Victoria 3, Europa Universalis 5) are supported by looking them up in the mod folder.
+*   LoadMods(gameModPaths, incomingMods, gameVersion, throwForOutOfDateMods) - the same, searching several mod directories (e.g. the game's documents folder and a Steam Workshop folder).
+*   SortMods() - sorts UsableMods so dependencies come after the mods depending on them, throwing ArgumentException if a dependency is missing.
 
 #### ModFilesystem.cs
 A virtual filesystem layering the game's root folder with the loaded mods:

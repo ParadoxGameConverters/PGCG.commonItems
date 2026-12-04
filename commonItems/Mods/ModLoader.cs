@@ -12,13 +12,31 @@ namespace commonItems.Mods;
 public sealed partial class ModLoader {
 	private readonly List<Mod> possibleUncompressedMods = []; // name, absolute path to mod directory
 	private readonly List<Mod> possibleCompressedMods = []; // name, absolute path to zip file
+	private readonly Dictionary<string, string> modCache = []; // name, mod file or mod folder name within a mods directory
 	public List<Mod> UsableMods { get; } = []; // name, absolute path for directories, relative for unpacked
 
 	public void LoadMods(string gameDocumentsPath, List<Mod> incomingMods, GameVersion gameVersion, bool throwForOutOfDateMods) {
+		LoadMods([Path.Combine(gameDocumentsPath, "mod")], incomingMods, gameVersion, throwForOutOfDateMods);
+	}
+
+	public void LoadMods(IReadOnlyList<string> gameModPaths, List<Mod> incomingMods, GameVersion gameVersion, bool throwForOutOfDateMods) {
+		if (gameModPaths.Count == 0) {
+			Logger.Info("No mod directories were provided. Skipping mod processing.");
+			return;
+		}
+
 		if (incomingMods.Count == 0) {
 			// We shouldn't even be here if the save didn't have mods! Why were Mods called?
 			Logger.Info("No mods were detected in savegame. Skipping mod processing.");
 			return;
+		}
+
+		// First see what we're up against. Cache the mod names, as old-style savegames only provide names and no paths.
+		modCache.Clear();
+		Logger.Info("\tMods directories are:");
+		foreach (var gameModPath in gameModPaths) {
+			Logger.Info($"\t\t-> [{gameModPath}]");
+			CacheModNames(gameModPath);
 		}
 
 		// We enter this function with a List of (optional) mod names and (required) mod file locations from the savegame.
@@ -28,7 +46,8 @@ public sealed partial class ModLoader {
 
 		// The function below reads all the incoming .mod files and verifies their internal paths/archives are correct and
 		// point to something present on disk. No unpacking yet.
-		LoadModDirectory(gameDocumentsPath, incomingMods);
+		Logger.Info("\tLoading Mod Directories.");
+		LoadModDirectories(gameModPaths, incomingMods);
 
 		// Now we merge all detected .mod files together.
 		Logger.Info("\tDetermining mod usability");
@@ -78,19 +97,83 @@ public sealed partial class ModLoader {
 		       && installedGameVersion.ThirdPart > modSupportedVersion.ThirdPart;
 	}
 
-	private void LoadModDirectory(string gameDocumentsPath, List<Mod> incomingMods) {
-		var modsPath = Path.Combine(gameDocumentsPath, "mod");
+	private void CacheModNames(string modsPath) {
 		if (!Directory.Exists(modsPath)) {
 			throw new DirectoryNotFoundException($"Mods directory path is invalid! Is it at: {modsPath} ?");
 		}
 
-		Logger.Info($"\tMods directory is {modsPath}");
+		foreach (var diskModFile in SystemUtils.GetAllFilesInFolder(modsPath)) {
+			if (CommonFunctions.GetExtension(diskModFile) != "mod") {
+				continue; // don't read what's not a mod
+			}
 
-		var diskModNames = SystemUtils.GetAllFilesInFolder(modsPath);
+			var theMod = new ModParser();
+			var modFilePath = Path.Combine(modsPath, diskModFile);
+			try {
+				theMod.ParseMod(modFilePath);
+			} catch (Exception e) {
+				Logger.Warn(
+					$"\t\t\t! Error while caching {modFilePath}! Mod will not be usable for conversions. Exception: {e}");
+				continue;
+			}
+			if (theMod.IsValid()) {
+				modCache.TryAdd(theMod.Name, diskModFile);
+			} else {
+				Logger.Warn($"\t\t\t! Mod at {modFilePath} is invalid.");
+			}
+		}
+
+		// Metadata mods (Victoria 3, Europa Universalis 5) are folders.
+		foreach (var possibleModFolder in SystemUtils.GetAllSubfolders(modsPath)) {
+			var metadataFilePath = GetMetadataPath(modsPath, possibleModFolder);
+			if (!File.Exists(metadataFilePath)) {
+				continue;
+			}
+
+			var theMod = new ModParser();
+			try {
+				theMod.ParseMetadata(metadataFilePath);
+			} catch (Exception e) {
+				Logger.Warn(
+					$"\t\t\t! Error while caching {metadataFilePath}! Mod will not be usable for conversions. Exception: {e}");
+				continue;
+			}
+			if (theMod.IsValid()) {
+				modCache.TryAdd(theMod.Name, possibleModFolder);
+			} else {
+				Logger.Warn($"\t\t\t! Mod at {Path.Combine(modsPath, possibleModFolder)} has invalid metadata.");
+			}
+		}
+	}
+
+	private static string GetMetadataPath(string modsPath, string modFolderName) {
+		return Path.Combine(modsPath, modFolderName, ".metadata", "metadata.json");
+	}
+
+	private void LoadModDirectories(IReadOnlyList<string> gameModPaths, List<Mod> incomingMods) {
+		var diskModNames = new HashSet<string>();
+		foreach (var gameModPath in gameModPaths) {
+			diskModNames.UnionWith(SystemUtils.GetAllFilesInFolder(gameModPath));
+			diskModNames.UnionWith(SystemUtils.GetAllSubfolders(gameModPath)); // metadata mods are folders
+		}
+
 		foreach (var mod in incomingMods) {
-			var trimmedModFileName = CommonFunctions.TrimPath(mod.Path);
+			// EU5 saves record mod folders with a trailing separator, which leaves no mod folder name to look for.
+			var modPath = mod.Path;
+			if (!string.IsNullOrEmpty(modPath) && (modPath[^1] == '/' || modPath[^1] == '\\')) {
+				modPath = modPath.TrimEnd('/', '\\');
+			}
 
-			if (!diskModNames.Contains(trimmedModFileName)) {
+			// Old-style savegames only contain mod names, so recover their paths from the cache.
+			if (modCache.TryGetValue(mod.Name, out var cachedModFileName) &&
+			    (string.IsNullOrEmpty(modPath) || !diskModNames.Contains(CommonFunctions.TrimPath(modPath)))) {
+				modPath = cachedModFileName;
+			}
+			var trimmedModFileName = CommonFunctions.TrimPath(modPath);
+
+			// We either have the path as the reference point (in which case we'll read the name ourselves), or the name,
+			// in which case we looked up the cached map for the path. If we have neither, that's unusable.
+			if (!diskModNames.Contains(trimmedModFileName) && !modCache.ContainsKey(mod.Name)) {
 				string missingModDetails;
 				
 				if (string.IsNullOrEmpty(mod.Name)) {
@@ -100,6 +183,8 @@ public sealed partial class ModLoader {
 					} else {
 						missingModDetails = $"mod at {mod.Path}";
 					}
+				} else if (string.IsNullOrEmpty(mod.Path)) {
+					missingModDetails = $"mod [{mod.Name}]";
 				} else {
 					missingModDetails = $"[{mod.Name}] at {mod.Path}";
 				}
@@ -108,21 +193,53 @@ public sealed partial class ModLoader {
 				continue;
 			}
 
-			if (CommonFunctions.GetExtension(trimmedModFileName) != "mod") {
-				continue; // shouldn't be necessary but just in case
+			// If we do have a path incoming from the save, just make sure it's not some abnormality.
+			if (!string.IsNullOrEmpty(trimmedModFileName) && CommonFunctions.GetExtension(trimmedModFileName) != "mod") {
+				// Metadata mods won't have a .mod file. They are either cached by name without one, or given by their folder's path.
+				if (modCache.TryGetValue(mod.Name, out var cachedEntry)
+				        ? CommonFunctions.GetExtension(cachedEntry) == "mod"
+				        : !diskModNames.Contains(trimmedModFileName)) {
+					continue; // shouldn't be necessary but just in case
+				}
 			}
 
-			// Attempt parsing the .mod file
-			var theMod = new ModParser();
-			var modFilePath = Path.Combine(modsPath, trimmedModFileName);
-			try {
-				theMod.ParseMod(modFilePath);
-			} catch (Exception e) {
-				Logger.Warn(
-					$"\t\tError while reading {modFilePath}! Mod will not be usable for conversions. Exception: {e}");
-				continue;
+			var isModFile = !string.IsNullOrEmpty(trimmedModFileName) && CommonFunctions.GetExtension(trimmedModFileName) == "mod";
+			foreach (var gameModPath in gameModPaths) {
+				if (isModFile) {
+					var modFilePath = Path.Combine(gameModPath, trimmedModFileName);
+					if (!File.Exists(modFilePath)) {
+						continue;
+					}
+
+					var theMod = new ModParser();
+					try {
+						theMod.ParseMod(modFilePath);
+					} catch (Exception e) {
+						Logger.Warn(
+							$"\t\tError while reading {modFilePath}! Mod will not be usable for conversions. Exception: {e}");
+						continue;
+					}
+					ProcessLoadedMod(theMod, mod.Name, trimmedModFileName, modPath, gameModPath);
+					break;
+				}
+
+				// Metadata mods (Victoria 3, Europa Universalis 5) are folders containing .metadata/metadata.json.
+				var metadataFilePath = GetMetadataPath(gameModPath, trimmedModFileName);
+				if (!File.Exists(metadataFilePath)) {
+					continue;
+				}
+
+				var metadataMod = new ModParser();
+				try {
+					metadataMod.ParseMetadata(metadataFilePath);
+				} catch (Exception e) {
+					Logger.Warn(
+						$"\t\tError while reading {metadataFilePath}! Mod will not be usable for conversions. Exception: {e}");
+					continue;
+				}
+				ProcessLoadedMod(metadataMod, mod.Name, trimmedModFileName, modPath, gameModPath, isMetadataMod: true);
+				break;
 			}
-			ProcessLoadedMod(theMod, mod.Name, trimmedModFileName, mod.Path, modsPath, gameDocumentsPath);
 		}
 	}
 
@@ -164,29 +281,31 @@ public sealed partial class ModLoader {
 		}
 	}
 
-	private void ProcessLoadedMod(ModParser theMod, string modName, string modFileName, string modPath, string modsPath, string gameDocumentsPath) {
+	private void ProcessLoadedMod(ModParser theMod, string modName, string modFileName, string modPath, string modsPath, bool isMetadataMod = false) {
 		var modFilePath = Path.Combine(modsPath, modFileName);
 		if (!theMod.IsValid()) {
-			Logger.Warn($"\t\tMod at {modFilePath} does not look valid.");
+			Logger.Warn($"\t\t\t! Mod at {modFilePath} does not look valid.");
 			return;
 		}
 
-		// Fix potential pathing issues.
-		var modPathAtDocuments = Path.Combine(gameDocumentsPath, theMod.Path);
+		// Expand relative into absolute paths (or at least relative to the converter). This is important for any mod
+		// that still has "mod/something" as its path.
+		var trimmedPath = CommonFunctions.TrimPath(theMod.Path);
+		var pathInModsDirectory = string.IsNullOrEmpty(trimmedPath) ? null : Path.Combine(modsPath, trimmedPath);
 		if (!theMod.IsCompressed() && !Directory.Exists(theMod.Path)) {
 			// Maybe we have a relative path
-			if (Directory.Exists(modPathAtDocuments)) {
+			if (pathInModsDirectory is not null && Directory.Exists(pathInModsDirectory)) {
 				// fix this.
-				theMod.Path = modPathAtDocuments;
+				theMod.Path = pathInModsDirectory;
 			} else {
 				WarnForInvalidPath(theMod, modName, modPath);
 				return;
 			}
 		} else if (theMod.IsCompressed() && !File.Exists(theMod.Path)) {
 			// Maybe we have a relative path
-			if (File.Exists(modPathAtDocuments)) {
+			if (pathInModsDirectory is not null && File.Exists(pathInModsDirectory)) {
 				// fix this.
-				theMod.Path = modPathAtDocuments;
+				theMod.Path = pathInModsDirectory;
 			} else {
 				WarnForInvalidPath(theMod, modName, modPath);
 				return;
@@ -194,7 +313,7 @@ public sealed partial class ModLoader {
 		}
 
 		// file under category.
-		FileUnderCategory(theMod, modFilePath);
+		FileUnderCategory(theMod, modFilePath, isMetadataMod);
 	}
 
 	private static void WarnForInvalidPath(ModParser theMod, string name, string path) {
@@ -207,8 +326,11 @@ public sealed partial class ModLoader {
 		}
 	}
 
-	private void FileUnderCategory(ModParser theMod, string path) {
-		if (!theMod.IsCompressed()) {
+	private void FileUnderCategory(ModParser theMod, string path, bool isMetadataMod = false) {
+		if (isMetadataMod) {
+			possibleUncompressedMods.Add(new Mod(theMod.Name, theMod.Path, theMod.SupportedGameVersion, theMod.Dependencies, theMod.ReplacedPaths));
+			Logger.Info($"\t\tFound a potential meta-mod [{theMod.Name}] at {theMod.Path}");
+		} else if (!theMod.IsCompressed()) {
 			possibleUncompressedMods.Add(new Mod(theMod.Name, theMod.Path, theMod.SupportedGameVersion, theMod.Dependencies, theMod.ReplacedPaths));
 			Logger.Info(
 				$"\t\tFound a potential mod [{theMod.Name}] with a mod file at {path} and itself at {theMod.Path}");
@@ -260,10 +382,57 @@ public sealed partial class ModLoader {
 			ZipFile.ExtractToDirectory(archive, path, overwriteFiles: true);
 		} catch (Exception e) {
 			Logger.Error($"Extracting zip failed: {e}");
+			// Don't leave a partially extracted folder behind, or it'll be mistaken for a usable mod later.
+			if (Directory.Exists(path)) {
+				SystemUtils.TryDeleteFolder(path);
+			}
 			return false;
 		}
 
 		return true;
+	}
+
+	public void SortMods() {
+		// Using Kahn's algorithm - https://en.wikipedia.org/wiki/Topological_sorting#Kahn's_algorithm
+		var unsortedMods = new List<Mod>(UsableMods);
+
+		// Track incoming edges: dependency name -> names of mods depending on it.
+		var incomingDependencies = new Dictionary<string, HashSet<string>>();
+		foreach (var mod in unsortedMods) {
+			foreach (var dependency in mod.Dependencies) {
+				if (!incomingDependencies.TryGetValue(dependency, out var dependents)) {
+					dependents = [];
+					incomingDependencies[dependency] = dependents;
+				}
+				dependents.Add(mod.Name);
+			}
+		}
+
+		// Add mods with no incoming edges to the sorted mods.
+		var sortedMods = new List<Mod>();
+		while (unsortedMods.Count > 0) {
+			var index = unsortedMods.FindIndex(mod => !incomingDependencies.ContainsKey(mod.Name));
+			if (index == -1) {
+				throw new ArgumentException("A mod dependency was missing.");
+			}
+
+			var mod = unsortedMods[index];
+			sortedMods.Add(mod);
+
+			foreach (var dependencyName in mod.Dependencies) {
+				if (incomingDependencies.TryGetValue(dependencyName, out var dependents)) {
+					dependents.Remove(mod.Name);
+					if (dependents.Count == 0) {
+						incomingDependencies.Remove(dependencyName);
+					}
+				}
+			}
+
+			unsortedMods.RemoveAt(index);
+		}
+
+		UsableMods.Clear();
+		UsableMods.AddRange(sortedMods);
 	}
 
 	[GeneratedRegex("mod/ugc_(\\d+).mod")]
