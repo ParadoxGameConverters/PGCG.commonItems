@@ -85,6 +85,36 @@ public sealed class StringOfItemTests {
 	}
 
 	[Fact]
+	public void StringOfItemKeepsColorsWhole() {
+		const string input = "= hsv360 { 40 50 70 }\nnext = item";
+		var reader = new BufferedReader(input);
+
+		var theItem = reader.GetStringOfItem();
+
+		Assert.Equal("hsv360 { 40 50 70 }", theItem.ToString());
+		Assert.Equal("\nnext = item", reader.ReadToEnd()); // and the stream is right after the color
+	}
+
+	[Fact]
+	public void StringOfItemKeepsColorsWholeWhenTheBraceIsOnTheNextLine() {
+		// Melted saves do this.
+		var reader = new BufferedReader("=rgb\n\t\t\t{ 2 4 8 }");
+
+		var theItem = reader.GetStringOfItem();
+
+		Assert.Equal("rgb { 2 4 8 }", theItem.ToString());
+	}
+
+	[Fact]
+	public void StringOfItemLeavesColorSpaceNamesThatAreJustValues() {
+		var reader = new BufferedReader("= rgb\nnext = { item }");
+
+		var theItem = reader.GetStringOfItem();
+
+		Assert.Equal("rgb", theItem.ToString());
+	}
+
+	[Fact]
 	public void StringOfItemHandlesItemContainingStringWithEscapedQuote() {
 		const string input =
 			"""

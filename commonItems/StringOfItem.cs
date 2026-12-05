@@ -13,6 +13,17 @@ public sealed class StringOfItem : IPDXSerializable {
 		if (next is "=" or "?=") {
 			next = Parser.GetNextLexeme(reader);
 		}
+		if (next is "rgb" or "hsv" or "HSV" or "hsv360") { // A color: "color = hsv360 { 40 50 70 }" is one item, braces and all.
+			// Melted saves put the brace on a line of its own: "color=rgb\n\t\t\t{ 2 4 8 }".
+			int peeked;
+			while ((peeked = reader.Peek()) != -1 && char.IsWhiteSpace((char)peeked)) {
+				reader.Read();
+			}
+			if ((char)reader.Peek() == '{') { // but not "type = rgb"
+				sb.Append(next).Append(' ');
+				next = Parser.GetNextLexeme(reader);
+			}
+		}
 		sb.Append(next);
 
 		if (next == "{") {
