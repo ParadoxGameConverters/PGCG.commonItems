@@ -2,10 +2,10 @@ using System;
 
 namespace commonItems.Mods;
 
-public struct ModFSFileInfo(bool fromMod, string relativePath, string absolutePath) : IEquatable<ModFSFileInfo> {
-	public bool FromMod = fromMod;
-	public readonly string RelativePath = relativePath;
-	public readonly string AbsolutePath = absolutePath;
+public readonly struct ModFSFileInfo(bool fromMod, string relativePath, string absolutePath) : IEquatable<ModFSFileInfo> {
+	public bool FromMod { get; } = fromMod;
+	public string RelativePath { get; } = relativePath;
+	public string AbsolutePath { get; } = absolutePath;
 
 	public bool Equals(ModFSFileInfo other) {
 		return FromMod == other.FromMod &&
