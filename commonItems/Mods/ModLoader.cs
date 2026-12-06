@@ -288,32 +288,35 @@ public sealed partial class ModLoader {
 			return;
 		}
 
-		// Expand relative into absolute paths (or at least relative to the converter). This is important for any mod
-		// that still has "mod/something" as its path.
-		var trimmedPath = CommonFunctions.TrimPath(theMod.Path);
-		var pathInModsDirectory = string.IsNullOrEmpty(trimmedPath) ? null : Path.Combine(modsPath, trimmedPath);
-		if (!theMod.IsCompressed() && !Directory.Exists(theMod.Path)) {
-			// Maybe we have a relative path
-			if (pathInModsDirectory is not null && Directory.Exists(pathInModsDirectory)) {
-				// fix this.
-				theMod.Path = pathInModsDirectory;
-			} else {
-				WarnForInvalidPath(theMod, modName, modPath);
-				return;
-			}
-		} else if (theMod.IsCompressed() && !File.Exists(theMod.Path)) {
-			// Maybe we have a relative path
-			if (pathInModsDirectory is not null && File.Exists(pathInModsDirectory)) {
-				// fix this.
-				theMod.Path = pathInModsDirectory;
-			} else {
-				WarnForInvalidPath(theMod, modName, modPath);
-				return;
-			}
+		if (!TryFixModPath(theMod, modName, modPath, modsPath)) {
+			return;
 		}
 
 		// file under category.
 		FileUnderCategory(theMod, modFilePath, isMetadataMod);
+	}
+
+	private static bool TryFixModPath(ModParser theMod, string modName, string modPath, string modsPath) {
+		// Expand relative into absolute paths (or at least relative to the converter). This is important for any mod
+		// that still has "mod/something" as its path.
+		var trimmedPath = CommonFunctions.TrimPath(theMod.Path);
+		var pathInModsDirectory = string.IsNullOrEmpty(trimmedPath) ? null : Path.Combine(modsPath, trimmedPath);
+
+		var isCompressed = theMod.IsCompressed();
+		if (isCompressed ? File.Exists(theMod.Path) : Directory.Exists(theMod.Path)) {
+			return true;
+		}
+
+		// Maybe we have a relative path
+		if (pathInModsDirectory is not null &&
+		    (isCompressed ? File.Exists(pathInModsDirectory) : Directory.Exists(pathInModsDirectory))) {
+			// fix this.
+			theMod.Path = pathInModsDirectory;
+			return true;
+		}
+
+		WarnForInvalidPath(theMod, modName, modPath);
+		return false;
 	}
 
 	private static void WarnForInvalidPath(ModParser theMod, string name, string path) {
