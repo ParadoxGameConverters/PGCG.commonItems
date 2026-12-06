@@ -253,7 +253,8 @@ Logs diagnostic information about the environment:
 *   LogEverything() - all of the above
 
 #### EncodingConversions.cs
-*   ConvertUTF8ToASCII() - converts a UTF-8 string to ASCII, dropping non-representable characters
+*   ConvertUTF8ToASCII() - converts a UTF-8 string to ASCII, replacing non-representable characters with '?'
+*   ConvertUTF8ToWin1252() - converts a UTF-8 string to Windows-1252, approximating characters that Windows-1252 doesn't contain
 
 #### ASCIIStringExtensions.cs
 *   FoldToASCII() - transliterates non-ASCII characters to their ASCII equivalents where possible (e.g. 'à' becomes 'a')
