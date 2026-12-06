@@ -16,7 +16,7 @@ namespace commonItems;
 /// http://web.archive.org/web/20210702221522/https://stackoverflow.com/questions/7049401/c-sharp-roll-back-streamreader-1-character/7050430#7050430
 /// but later updated
 /// </summary>
-public sealed class BufferedReader {
+public sealed class BufferedReader : IDisposable {
 	private const int CharBufferSize = 1024;
 
 	private readonly StreamReader streamReader;
@@ -483,5 +483,9 @@ public sealed class BufferedReader {
 		foreach (var (key, value) in variablesToCopy) {
 			Variables[key] = value;
 		}
+	}
+
+	public void Dispose() {
+		streamReader.Dispose();
 	}
 }

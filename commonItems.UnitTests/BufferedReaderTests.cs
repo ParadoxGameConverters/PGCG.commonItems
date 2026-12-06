@@ -198,4 +198,14 @@ public sealed class BufferedReaderTests {
 		Assert.Equal(longToken, Parser.GetNextLexeme(reader));
 		Assert.Equal("next_token", Parser.GetNextLexeme(reader));
 	}
+
+	[Fact]
+	public void DisposeDisposesUnderlyingStream() {
+		var stream = new MemoryStream();
+		using (var reader = new BufferedReader(stream)) {
+			Assert.True(stream.CanRead);
+		}
+
+		Assert.False(stream.CanRead);
+	}
 }
