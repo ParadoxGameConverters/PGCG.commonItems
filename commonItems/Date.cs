@@ -30,6 +30,7 @@ public readonly struct Date : IComparable<Date>, IEquatable<Date>, IPDXSerializa
 		var parsedYear = (int)Year;
 		try {
 			if (TryParseDateFast(dateSpan, ref parsedYear, out var month, out var day, out var componentCount)) {
+				// The fast path assigns the year itself, so only month and day need a guard.
 				if (componentCount >= 2) {
 					Month = ClampMonth(month);
 				}
