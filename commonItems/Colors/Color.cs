@@ -41,6 +41,9 @@ namespace commonItems.Colors;
 /// </summary>
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 public readonly struct Color : IPDXSerializable, IEquatable<Color> {
+	// Saturation is normalized to 0-1, so any value this close to zero is treated as achromatic.
+	private const double SaturationEpsilon = 1e-6;
+
 	public Color() { }
 	public Color(int r, int g, int b) {
 		if (r is < 0 or > 255) {
@@ -213,7 +216,7 @@ public readonly struct Color : IPDXSerializable, IEquatable<Color> {
 		var v = (double)V;
 
 		double r, g, b;
-		if (s == 0.0f) { // achromatic (grey)
+		if (Math.Abs(s) < SaturationEpsilon) { // achromatic (grey)
 			r = g = b = v;
 		} else {
 			if (h >= 1.0f) {

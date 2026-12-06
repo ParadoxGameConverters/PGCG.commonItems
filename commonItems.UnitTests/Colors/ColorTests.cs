@@ -64,6 +64,15 @@ public sealed class ColorTests {
 	}
 
 	[Fact]
+	public void ColorCanBeInitializedWithHsvComponentsAndNearZeroSaturation() {
+		var testColor = new Color(0.33f, 1e-7f, 1.0f);
+
+		Assert.Equal(255, testColor.R);
+		Assert.Equal(255, testColor.G);
+		Assert.Equal(255, testColor.B);
+	}
+
+	[Fact]
 	public void ColorCanBeInitializedWithHsvaComponents() {
 		var testColor = new Color(0.5f, 0.5f, 0.5f, 0.5f);
 		
