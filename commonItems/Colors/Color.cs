@@ -1,7 +1,6 @@
 ﻿using commonItems.Serialization;
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -179,24 +178,25 @@ public readonly struct Color : IPDXSerializable, IEquatable<Color> {
 	}
 
 	private Tuple<float, float, float> DeriveHsvFromRgb() {
+		var maxChannel = Math.Max(R, Math.Max(G, B));
+		var minChannel = Math.Min(R, Math.Min(G, B));
+
 		var r = (double)R / 255;
 		var g = (double)G / 255;
 		var b = (double)B / 255;
-		var xMax = new[] { r, g, b }.Max();
-		var xMin = new[] { r, g, b }.Min();
+		var xMax = (double)maxChannel / 255;
+		var xMin = (double)minChannel / 255;
 		var chroma = xMax - xMin;
 
 		double h = 0;
-		if (chroma == 0) {
+		if (maxChannel == minChannel) { // achromatic
 			h = 0;
-		} else if (xMax == r) {
+		} else if (maxChannel == R) {
 			h = (g - b) / chroma;
-		} else if (xMax == g) {
-			h = (b - r) / chroma;
-			h += 2;
-		} else if (xMax == b) {
-			h = (r - g) / chroma;
-			h += 4;
+		} else if (maxChannel == G) {
+			h = ((b - r) / chroma) + 2;
+		} else {
+			h = ((r - g) / chroma) + 4;
 		}
 		h /= 6.0f;
 		if (h < 0) {
@@ -205,7 +205,7 @@ public readonly struct Color : IPDXSerializable, IEquatable<Color> {
 		
 		return new(
 			(float)h,
-			xMax == 0.0f ? 0f : (float)(chroma / xMax),
+			maxChannel == 0 ? 0f : (float)(chroma / xMax),
 			(float)xMax
 		);
 	}
