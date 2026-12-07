@@ -145,6 +145,20 @@ public sealed class StringOfItemTests {
 	}
 
 	[Fact]
+	public void StringOfItemKeepsBlockLongerThanTheReadBuffer() {
+		var sb = new System.Text.StringBuilder("{\n");
+		for (var i = 0; i < 300; ++i) {
+			sb.Append("k").Append(i).Append(" = \"v \\\" } ").Append(i).Append("\" x = { 1 2 } w=\"a\\\\\" Če \r\n");
+		}
+		sb.Append('}');
+		var block = sb.ToString();
+		var reader = new BufferedReader("= " + block + " More text");
+
+		Assert.Equal(block, reader.GetStringOfItem().ToString());
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
 	public void StringOfItemCanBeConstructedFromString() {
 		const string str = "{ key=value }";
 		Assert.Equal(str, new StringOfItem(str).ToString());

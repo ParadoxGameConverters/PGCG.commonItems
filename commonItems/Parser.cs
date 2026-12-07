@@ -222,6 +222,28 @@ public class Parser {
 		var previousChar = '\0';
 
 		while (true) {
+			// Fastest path: a run of characters that need no special handling is appended straight from the reader's buffer,
+			// and the whitespace in front of a lexeme is skipped the same way. The character that ends a run goes through the paths below.
+			var buffered = reader.GetBufferedChars();
+			if (!buffered.IsEmpty) {
+				var runLength = 0;
+				while (runLength < buffered.Length && buffered[runLength] < 128 && FastLexemeChars[buffered[runLength]]) {
+					++runLength;
+				}
+				if (runLength == 0 && sb.Length == 0 && !inLiteralQuote && !inInterpolatedExpression) {
+					while (runLength < buffered.Length && buffered[runLength] is ' ' or '\t' or '\r' or '\n') {
+						++runLength;
+					}
+				} else if (runLength > 0) {
+					sb.Append(buffered[..runLength]);
+				}
+				if (runLength > 0) {
+					previousChar = buffered[runLength - 1];
+					reader.Consume(runLength);
+					continue;
+				}
+			}
+
 			var rawChar = reader.Read();
 			if (rawChar == -1) {
 				break;

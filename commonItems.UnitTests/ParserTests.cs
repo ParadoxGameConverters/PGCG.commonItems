@@ -263,6 +263,17 @@ public sealed class ParserTests {
 	}
 
 	[Fact]
+	public void GetNextLexemeReadsLexemesLongerThanTheReadBuffer() {
+		var longName = new string('a', 2000) + "_" + new string('b', 2000);
+		var reader = new BufferedReader(new string(' ', 3000) + "\t\r\n" + longName + "=\"" + new string('c', 3000) + "\" next");
+
+		Assert.Equal(longName, Parser.GetNextLexeme(reader));
+		Assert.Equal("=", Parser.GetNextLexeme(reader));
+		Assert.Equal("\"" + new string('c', 3000) + "\"", Parser.GetNextLexeme(reader));
+		Assert.Equal("next", Parser.GetNextLexeme(reader));
+	}
+
+	[Fact]
 	public void GetNextLexemeSkipsComments() {
 		var reader = new BufferedReader("key1 = value1#this is a comment\n key2=value2");
 		var lexeme1 = Parser.GetNextLexeme(reader);
