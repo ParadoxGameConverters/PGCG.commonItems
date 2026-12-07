@@ -1,0 +1,73 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace commonItems.UnitTests;
+
+// The parser matches the CommonRegexes instances with hand-written functions instead of running the regexes.
+// A copy of the same pattern made with new Regex is a different instance, so it still goes through the regex engine:
+// both must accept exactly the same tokens.
+public sealed class ParserRegexMatchingTests {
+	public static TheoryData<string, string> Cases() {
+		var regexes = new[] {
+			nameof(CommonRegexes.Catchall), nameof(CommonRegexes.Integer), nameof(CommonRegexes.QuotedInteger), nameof(CommonRegexes.Float),
+			nameof(CommonRegexes.QuotedFloat), nameof(CommonRegexes.String), nameof(CommonRegexes.QuotedString), nameof(CommonRegexes.Variable),
+		};
+		var inputs = new[] {
+			"key", "1", "-1", "-", "--1", "1-", "123456", "1.5", "-1.5", "1x5", "1.", ".5", "1..5", "1.5.5", "1444.11.11", "1:5",
+			"\u0661\u0662", "1\u0663", "\u00BD", "\"1\"", "\"-1\"", "\"1.5\"", "\"1x5\"", "\"\"", "\"a\"", "\"a b\"", "\"a\"b", "\"a\"b\"",
+			"\"a\\\"b\"", "\"multi\nline\"", "\"a\u00A0b\"", "a\"", "@var", "@", "@[a+b]", "a@b", "R\"(raw)\"", "R\"(a \"b\")\"",
+			"x?y", "\"?\"", "\"{\"", "\"=\"", "[a]", "a]", "\u010Cevap\u010Di\u0107i", "a\u2028", "\"\u2028\"",
+		};
+		var data = new TheoryData<string, string>();
+		foreach (var regex in regexes) {
+			foreach (var input in inputs) {
+				data.Add(regex, input);
+			}
+		}
+		return data;
+	}
+
+	[Theory]
+	[MemberData(nameof(Cases))]
+	public void CommonRegexesMatchTheSameTokensAsTheRegexEngine(string regexName, string input) {
+		var commonRegex = (Regex)typeof(CommonRegexes).GetProperty(regexName)!.GetValue(null)!;
+		var copy = new Regex(commonRegex.ToString());
+
+		Assert.Equal(MatchedTokens(copy, input), MatchedTokens(commonRegex, input));
+	}
+
+	private static List<string> MatchedTokens(Regex regex, string input) {
+		var matched = new List<string>();
+		var parser = new Parser();
+		parser.RegisterRegex(regex, (reader, token) => matched.Add(token));
+		parser.ParseStream(new BufferedReader(input));
+		return matched;
+	}
+
+	[Fact]
+	public void QuotedTokenIsRetriedWithoutQuotesAgainstKeywordsAndRegexes() {
+		var keywords = new List<string>();
+		var integers = new List<string>();
+		var parser = new Parser();
+		parser.RegisterKeyword("key", (_, token) => keywords.Add(token));
+		parser.RegisterRegex(CommonRegexes.Integer, (_, token) => integers.Add(token));
+
+		parser.ParseStream(new BufferedReader("\"key\" \"12\" \"k\""));
+
+		Assert.Equal(["\"key\""], keywords);
+		Assert.Equal(["\"12\""], integers);
+	}
+
+	[Fact]
+	public void OnlyTheFirstMatchOfAnOrdinaryRegexCounts() {
+		// In "ab", the first match of a|ab is "a", which is shorter than the token, so the token is not matched, as with Regex.Match.
+		var matched = new List<string>();
+		var parser = new Parser();
+		parser.RegisterRegex("a|ab", (_, token) => matched.Add(token));
+
+		parser.ParseStream(new BufferedReader("a ab b"));
+
+		Assert.Equal(["a"], matched);
+	}
+}
