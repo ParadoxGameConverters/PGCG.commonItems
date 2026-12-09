@@ -74,8 +74,8 @@ public sealed class ParserHelperTests {
 	private static string LongBlockContent() {
 		var sb = new System.Text.StringBuilder();
 		for (var i = 0; i < 300; ++i) {
-			sb.Append("k").Append(i).Append(" = \"v \\\" } ").Append(i).Append("\" # { comment }\n");
-			sb.Append("\tx").Append(i).Append(" = R\"(raw } \"q\" {)\" y = @[a + ").Append(i).Append("] z = { 1 2 } w=\"a\"\r\n");
+			sb.Append('k').Append(i).Append(" = \"v \\\" } ").Append(i).Append("\" # { comment }").Append('\n');
+			sb.Append('\t').Append('x').Append(i).Append(" = R\"(raw } \"q\" {)\" y = @[a + ").Append(i).Append("] z = { 1 2 } w=\"a\"").Append('\r').Append('\n');
 		}
 		return sb.ToString();
 	}

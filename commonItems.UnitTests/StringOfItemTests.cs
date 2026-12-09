@@ -148,7 +148,7 @@ public sealed class StringOfItemTests {
 	public void StringOfItemKeepsBlockLongerThanTheReadBuffer() {
 		var sb = new System.Text.StringBuilder("{\n");
 		for (var i = 0; i < 300; ++i) {
-			sb.Append("k").Append(i).Append(" = \"v \\\" } ").Append(i).Append("\" x = { 1 2 } w=\"a\\\\\" Če \r\n");
+			sb.Append('k').Append(i).Append(" = \"v \\\" } ").Append(i).Append("\" x = { 1 2 } w=\"a\\\\\" Če ").Append('\r').Append('\n');
 		}
 		sb.Append('}');
 		var block = sb.ToString();
