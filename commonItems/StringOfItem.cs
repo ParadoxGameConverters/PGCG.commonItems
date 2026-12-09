@@ -1,4 +1,6 @@
 ﻿using commonItems.Serialization;
+using System;
+using System.Buffers;
 using System.Text;
 
 namespace commonItems;
@@ -32,11 +34,28 @@ public sealed class StringOfItem : IPDXSerializable {
 		str = sb.ToString();
 	}
 
+	private static readonly SearchValues<char> BracedContentStops = SearchValues.Create("\"\\{}");
+
 	private static void AppendBracedContent(BufferedReader reader, StringBuilder sb) {
 		bool inQuotes = false;
 		int braceDepth = 1;
 		int backslashRun = 0; // consecutive backslashes immediately before the current character
 		while (!reader.EndOfStream) {
+			// Copy straight from the reader's buffer up to the next character that matters here.
+			var buffered = reader.GetBufferedChars();
+			if (!buffered.IsEmpty) {
+				var runLength = buffered.IndexOfAny(BracedContentStops);
+				if (runLength < 0) {
+					runLength = buffered.Length;
+				}
+				if (runLength > 0) {
+					sb.Append(buffered[..runLength]);
+					backslashRun = 0;
+					reader.Consume(runLength);
+					continue;
+				}
+			}
+
 			char inputChar = (char)reader.Read();
 			sb.Append(inputChar);
 

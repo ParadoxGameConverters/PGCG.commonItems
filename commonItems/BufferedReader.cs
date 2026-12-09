@@ -45,6 +45,25 @@ public sealed class BufferedReader : IDisposable {
 		return charBufferLength > 0;
 	}
 
+	/// <summary>
+	/// The characters that the next Read calls would return, as far as they are already buffered: empty at the end of the stream
+	/// and while pushed-back characters are pending. Use Consume to move past the ones used.
+	/// </summary>
+	internal ReadOnlySpan<char> GetBufferedChars() {
+		if (characterStack.Count != 0) {
+			return default;
+		}
+		if (charBufferPos >= charBufferLength && !FillCharBuffer()) {
+			return default;
+		}
+		return charBuffer.AsSpan(charBufferPos, charBufferLength - charBufferPos);
+	}
+
+	/// <summary>Moves past characters returned by GetBufferedChars.</summary>
+	internal void Consume(int count) {
+		charBufferPos += count;
+	}
+
 	public int Read() {
 		if (characterStack.TryPop(out int character)) {
 			return character;

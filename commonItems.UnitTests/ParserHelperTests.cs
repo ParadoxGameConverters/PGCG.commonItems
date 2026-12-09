@@ -69,6 +69,47 @@ public sealed class ParserHelperTests {
 		Assert.True(reader.EndOfStream);
 	}
 
+	// The reader buffers 1024 characters at a time; these blocks are long enough that quotes, escapes, comments and
+	// raw literals fall on both sides of buffer boundaries.
+	private static string LongBlockContent() {
+		var sb = new System.Text.StringBuilder();
+		for (var i = 0; i < 300; ++i) {
+			sb.Append('k').Append(i).Append(" = \"v \\\" } ").Append(i).Append("\" # { comment }").Append('\n');
+			sb.Append('\t').Append('x').Append(i).Append(" = R\"(raw } \"q\" {)\" y = @[a + ").Append(i).Append("] z = { 1 2 } w=\"a\"").Append('\r').Append('\n');
+		}
+		return sb.ToString();
+	}
+
+	[Fact]
+	public void IgnoreItemIgnoresBlockLongerThanTheReadBuffer() {
+		var reader = new BufferedReader("= {\n" + LongBlockContent() + "} More text");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void IgnoreItemIgnoresBlockAfterPushedBackCharacters() {
+		var reader = new BufferedReader("key={ a = \"}\" } More text");
+		Assert.Equal("key", Parser.GetNextLexeme(reader)); // pushes the "=" back
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void IgnoreItemIgnoresUnclosedQuoteInTheEnd() {
+		var reader = new BufferedReader("= { a = \"no closing quote }");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.True(reader.EndOfStream);
+	}
+
+	[Fact]
+	public void IgnoreItemCountsQuoteAfterTokenAsPartOfToken() {
+		// The quote in ab"c does not open a string, so the brace after it closes the block.
+		var reader = new BufferedReader("= { ab\"c } More text");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
 	[Fact]
 	public void IgnoreItemIgnoresBracedItemWithQuotedBraces() {
 		var reader = new BufferedReader("= { text = \"ignore { these } braces\" nested = { value = 1 } } More text");
