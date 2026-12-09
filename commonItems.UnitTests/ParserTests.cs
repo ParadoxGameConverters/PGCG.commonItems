@@ -364,6 +364,17 @@ public sealed class ParserTests {
 	}
 
 	[Fact]
+	public void FastForwardTo0DepthStopsAtTheEndOfAnUnclosedBlock() {
+		// The block is never closed, so the fast-forward reaches the end of the stream instead of brace depth 0.
+		var bufferedReader = new BufferedReader("= { key = value = { broken }");
+		var test = new Test7(bufferedReader);
+		Assert.Equal("key", test.key);
+		Assert.Equal("value", test.value);
+		Assert.Null(test.broken);
+		Assert.True(bufferedReader.EndOfStream);
+	}
+
+	[Fact]
 	public void FastForwardTo0DepthWorksWithOpeningBrackets() {
 		var bufferedReader = new BufferedReader("= { key = value = { broken } }");
 		var test = new Test7(bufferedReader);
