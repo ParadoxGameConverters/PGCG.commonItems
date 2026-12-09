@@ -391,3 +391,4 @@ FodyWeavers.xsd
 
 # Benchmarks project
 /commonItems.Benchmarks/
+.github/copilot-instructions.md
