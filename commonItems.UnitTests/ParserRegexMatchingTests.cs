@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -70,4 +72,42 @@ public sealed class ParserRegexMatchingTests {
 
 		Assert.Equal(["a"], matched);
 	}
+
+	[Fact]
+	public void AllRegexRegistrationOverloadsInvokeTheirCallbacks() {
+		var callbacks = new List<string>();
+
+		var patternWithToken = new Parser();
+		patternWithToken.RegisterRegex("^pattern$", (_, token) => callbacks.Add($"pattern:{token}"));
+		patternWithToken.ParseStream(new BufferedReader("pattern"));
+
+		var patternWithoutToken = new Parser();
+		patternWithoutToken.RegisterRegex("^pattern$", _ => callbacks.Add("pattern"));
+		patternWithoutToken.ParseStream(new BufferedReader("pattern"));
+
+		var regexWithToken = new Parser();
+		regexWithToken.RegisterRegex(CommonRegexes.Integer, (_, token) => callbacks.Add($"integer:{token}"));
+		regexWithToken.ParseStream(new BufferedReader("12"));
+
+		var regexWithoutToken = new Parser();
+		regexWithoutToken.RegisterRegex(CommonRegexes.Integer, _ => callbacks.Add("integer"));
+		regexWithoutToken.ParseStream(new BufferedReader("12"));
+
+		Assert.Equal(["pattern:pattern", "pattern", "integer:12", "integer"], callbacks);
+	}
+
+	[Fact]
+	public void CatchallMatcherPreservesFirstAlternativePrecedenceAcrossNewline() {
+		var matcherType = typeof(CommonRegexes).Assembly.GetType("commonItems.CommonRegexMatchers", throwOnError: true)!;
+		var matcherMethod = matcherType.GetMethod("IsCatchall", BindingFlags.Static | BindingFlags.NonPublic)!;
+		var matcher = matcherMethod.CreateDelegate<SpanMatcher>();
+		const string input = "\"value\"\n";
+
+		var regexMatch = CommonRegexes.Catchall.Match(input);
+
+		Assert.False(regexMatch.Success && regexMatch.Length == input.Length);
+		Assert.False(matcher(input));
+	}
+
+	private delegate bool SpanMatcher(ReadOnlySpan<char> input);
 }

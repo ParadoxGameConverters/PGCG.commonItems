@@ -27,11 +27,38 @@ internal sealed class OneArgDelegate(SimpleDel del) : AbstractDelegate {
 	}
 }
 
+internal abstract class RegexDelegate(Regex regex) : AbstractDelegate {
+	private readonly object matcherOrRegex = CommonRegexMatchers.For(regex) is { } matcher ? matcher : regex;
+
+	public bool MatchesWhole(ReadOnlySpan<char> token) {
+		if (matcherOrRegex is CommonRegexMatchers.Matcher matcher) {
+			return matcher(token);
+		}
+		// Only the first match counts, as with Regex.Match.
+		foreach (var match in ((Regex)matcherOrRegex).EnumerateMatches(token)) {
+			return match.Length == token.Length;
+		}
+		return false;
+	}
+}
+
+internal sealed class TwoArgRegexDelegate(Regex regex, Del del) : RegexDelegate(regex) {
+	public override void Execute(BufferedReader sr, string token) {
+		del(sr, token);
+	}
+}
+
+internal sealed class OneArgRegexDelegate(Regex regex, SimpleDel del) : RegexDelegate(regex) {
+	public override void Execute(BufferedReader sr, string token) {
+		del(sr);
+	}
+}
+
 public class Parser {
 	public Parser(bool implicitVariableHandling = false) {
 		keywordSpanLookup = keywordRules.GetAlternateLookup<ReadOnlySpan<char>>();
 		if (implicitVariableHandling) {
-			regexRules.Add(new RegexRule(CommonRegexes.Variable, new TwoArgDelegate((reader, varStr) => {
+			regexRules.Add(new TwoArgRegexDelegate(CommonRegexes.Variable, (reader, varStr) => {
 				var value = reader.GetString();
 				var variableName = varStr[1..];
 				if (int.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out int intValue)) {
@@ -43,7 +70,7 @@ public class Parser {
 					return;
 				}
 				reader.Variables[variableName] = value;
-			})));
+			}));
 		}
 	}
 
@@ -61,16 +88,16 @@ public class Parser {
 		keywordRules[keyword] = new OneArgDelegate(del);
 	}
 	public void RegisterRegex(string keyword, Del del) {
-		regexRules.Add(new RegexRule(new Regex(keyword), new TwoArgDelegate(del)));
+		regexRules.Add(new TwoArgRegexDelegate(new Regex(keyword), del));
 	}
 	public void RegisterRegex(string keyword, SimpleDel del) {
-		regexRules.Add(new RegexRule(new Regex(keyword), new OneArgDelegate(del)));
+		regexRules.Add(new OneArgRegexDelegate(new Regex(keyword), del));
 	}
 	public void RegisterRegex(Regex regex, Del del) {
-		regexRules.Add(new RegexRule(regex, new TwoArgDelegate(del)));
+		regexRules.Add(new TwoArgRegexDelegate(regex, del));
 	}
 	public void RegisterRegex(Regex regex, SimpleDel del) {
-		regexRules.Add(new RegexRule(regex, new OneArgDelegate(del)));
+		regexRules.Add(new OneArgRegexDelegate(regex, del));
 	}
 
 	public void ClearRegisteredRules() {
@@ -87,7 +114,7 @@ public class Parser {
 		// Linear scan over regex rules (typically 1-5 entries).
 		foreach (var rule in regexRules) {
 			if (rule.MatchesWhole(token)) {
-				rule.Fun.Execute(reader, token);
+				rule.Execute(reader, token);
 				return true;
 			}
 		}
@@ -100,7 +127,7 @@ public class Parser {
 			}
 			foreach (var rule in regexRules) {
 				if (rule.MatchesWhole(strippedToken)) {
-					rule.Fun.Execute(reader, token);
+					rule.Execute(reader, token);
 					return true;
 				}
 			}
@@ -521,22 +548,5 @@ public class Parser {
 
 	private readonly Dictionary<string, AbstractDelegate> keywordRules = new();
 	private readonly Dictionary<string, AbstractDelegate>.AlternateLookup<ReadOnlySpan<char>> keywordSpanLookup;
-	private readonly List<RegexRule> regexRules = [];
-
-	// The CommonRegexes are matched by hand-written functions that agree with them, as running a regex costs much more.
-	private sealed class RegexRule(Regex regex, AbstractDelegate fun) {
-		private readonly CommonRegexMatchers.Matcher? matcher = CommonRegexMatchers.For(regex);
-		public AbstractDelegate Fun { get; } = fun;
-
-		public bool MatchesWhole(ReadOnlySpan<char> token) {
-			if (matcher is not null) {
-				return matcher(token);
-			}
-			// Only the first match counts, as with Regex.Match.
-			foreach (var match in regex.EnumerateMatches(token)) {
-				return match.Length == token.Length;
-			}
-			return false;
-		}
-	}
+	private readonly List<RegexDelegate> regexRules = [];
 }
