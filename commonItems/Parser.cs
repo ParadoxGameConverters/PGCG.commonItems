@@ -10,6 +10,7 @@ namespace commonItems;
 
 public delegate void Del(BufferedReader sr, string keyword);
 public delegate void SimpleDel(BufferedReader sr);
+public delegate bool Matcher(ReadOnlySpan<char> input);
 
 internal abstract class AbstractDelegate {
 	public abstract void Execute(BufferedReader sr, string token);
@@ -27,11 +28,15 @@ internal sealed class OneArgDelegate(SimpleDel del) : AbstractDelegate {
 	}
 }
 
-internal abstract class RegexDelegate(Regex regex) : AbstractDelegate {
+internal abstract class RuleDelegate : AbstractDelegate {
+	public abstract bool MatchesWhole(ReadOnlySpan<char> token);
+}
+
+internal abstract class RegexDelegate(Regex regex) : RuleDelegate {
 	private readonly object matcherOrRegex = CommonRegexMatchers.For(regex) is { } matcher ? matcher : regex;
 
-	public bool MatchesWhole(ReadOnlySpan<char> token) {
-		if (matcherOrRegex is CommonRegexMatchers.Matcher matcher) {
+	public override bool MatchesWhole(ReadOnlySpan<char> token) {
+		if (matcherOrRegex is Matcher matcher) {
 			return matcher(token);
 		}
 		// Only the first match counts, as with Regex.Match.
@@ -42,6 +47,12 @@ internal abstract class RegexDelegate(Regex regex) : AbstractDelegate {
 	}
 }
 
+internal abstract class MatcherDelegate(Matcher matcher) : RuleDelegate {
+	public override bool MatchesWhole(ReadOnlySpan<char> token) {
+		return matcher(token);
+	}
+}
+
 internal sealed class TwoArgRegexDelegate(Regex regex, Del del) : RegexDelegate(regex) {
 	public override void Execute(BufferedReader sr, string token) {
 		del(sr, token);
@@ -49,6 +60,18 @@ internal sealed class TwoArgRegexDelegate(Regex regex, Del del) : RegexDelegate(
 }
 
 internal sealed class OneArgRegexDelegate(Regex regex, SimpleDel del) : RegexDelegate(regex) {
+	public override void Execute(BufferedReader sr, string token) {
+		del(sr);
+	}
+}
+
+internal sealed class TwoArgMatcherDelegate(Matcher matcher, Del del) : MatcherDelegate(matcher) {
+	public override void Execute(BufferedReader sr, string token) {
+		del(sr, token);
+	}
+}
+
+internal sealed class OneArgMatcherDelegate(Matcher matcher, SimpleDel del) : MatcherDelegate(matcher) {
 	public override void Execute(BufferedReader sr, string token) {
 		del(sr);
 	}
@@ -98,6 +121,12 @@ public class Parser {
 	}
 	public void RegisterRegex(Regex regex, SimpleDel del) {
 		regexRules.Add(new OneArgRegexDelegate(regex, del));
+	}
+	public void RegisterMatcher(Matcher matcher, Del del) {
+		regexRules.Add(new TwoArgMatcherDelegate(matcher, del));
+	}
+	public void RegisterMatcher(Matcher matcher, SimpleDel del) {
+		regexRules.Add(new OneArgMatcherDelegate(matcher, del));
 	}
 
 	public void ClearRegisteredRules() {
@@ -548,5 +577,5 @@ public class Parser {
 
 	private readonly Dictionary<string, AbstractDelegate> keywordRules = new();
 	private readonly Dictionary<string, AbstractDelegate>.AlternateLookup<ReadOnlySpan<char>> keywordSpanLookup;
-	private readonly List<RegexDelegate> regexRules = [];
+	private readonly List<RuleDelegate> regexRules = [];
 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -97,17 +96,29 @@ public sealed class ParserRegexMatchingTests {
 	}
 
 	[Fact]
+	public void MatcherRegistrationSupportsBothCallbackOverloadsAndQuotedRetry() {
+		var withToken = new List<string>();
+		var withoutToken = new List<string>();
+		var parser = new Parser();
+		parser.RegisterMatcher(CommonRegexMatchers.IsInteger, (_, token) => withToken.Add(token));
+		parser.RegisterKeyword("plain", _ => withoutToken.Add("plain"));
+		parser.RegisterMatcher(
+			static input => input.SequenceEqual("custom".AsSpan()),
+			_ => withoutToken.Add("custom"));
+
+		parser.ParseStream(new BufferedReader("\"12\" \"plain\" \"custom\""));
+
+		Assert.Equal(["\"12\""], withToken);
+		Assert.Equal(["plain", "custom"], withoutToken);
+	}
+
+	[Fact]
 	public void CatchallMatcherPreservesFirstAlternativePrecedenceAcrossNewline() {
-		var matcherType = typeof(CommonRegexes).Assembly.GetType("commonItems.CommonRegexMatchers", throwOnError: true)!;
-		var matcherMethod = matcherType.GetMethod("IsCatchall", BindingFlags.Static | BindingFlags.NonPublic)!;
-		var matcher = matcherMethod.CreateDelegate<SpanMatcher>();
 		const string input = "\"value\"\n";
 
 		var regexMatch = CommonRegexes.Catchall.Match(input);
 
 		Assert.False(regexMatch.Success && regexMatch.Length == input.Length);
-		Assert.False(matcher(input));
+		Assert.False(CommonRegexMatchers.IsCatchall(input));
 	}
-
-	private delegate bool SpanMatcher(ReadOnlySpan<char> input);
 }

@@ -9,9 +9,7 @@ namespace commonItems;
 /// each one says whether the regex's first match covers the whole input.
 /// They agree with the regexes on every input, \n and non-ASCII characters included.
 /// </summary>
-internal static class CommonRegexMatchers {
-	internal delegate bool Matcher(ReadOnlySpan<char> input);
-
+public static class CommonRegexMatchers {
 	private static readonly SearchValues<char> CatchallExcluded = SearchValues.Create("?={}");
 
 	/// <summary>Returns the matcher for one of the CommonRegexes instances, or null for any other regex.</summary>
@@ -46,7 +44,7 @@ internal static class CommonRegexMatchers {
 	// ^".+"|[^?={}]+$
 	// The first alternative is tried first and wins even when it is shorter than the input: it runs from the opening
 	// quote to the last quote before the first \n.
-	internal static bool IsCatchall(ReadOnlySpan<char> input) {
+	public static bool IsCatchall(ReadOnlySpan<char> input) {
 		if (input.Length > 1 && input[0] == '"') {
 			var firstLine = input;
 			var newLine = input.IndexOf('\n');
@@ -62,7 +60,7 @@ internal static class CommonRegexMatchers {
 	}
 
 	// ^-?\d+$
-	internal static bool IsInteger(ReadOnlySpan<char> input) {
+	public static bool IsInteger(ReadOnlySpan<char> input) {
 		if (input.Length > 0 && input[0] == '-') {
 			input = input[1..];
 		}
@@ -70,12 +68,12 @@ internal static class CommonRegexMatchers {
 	}
 
 	// ^"-?\d+"$
-	internal static bool IsQuotedInteger(ReadOnlySpan<char> input) {
+	public static bool IsQuotedInteger(ReadOnlySpan<char> input) {
 		return input.Length > 2 && input[0] == '"' && input[^1] == '"' && IsInteger(input[1..^1]);
 	}
 
 	// ^-?\d+(.\d+)?$  ('.' is any character but \n)
-	internal static bool IsFloat(ReadOnlySpan<char> input) {
+	public static bool IsFloat(ReadOnlySpan<char> input) {
 		if (input.Length > 0 && input[0] == '-') {
 			input = input[1..];
 		}
@@ -94,22 +92,22 @@ internal static class CommonRegexMatchers {
 	}
 
 	// ^"-?\d+(.\d+)?"$
-	internal static bool IsQuotedFloat(ReadOnlySpan<char> input) {
+	public static bool IsQuotedFloat(ReadOnlySpan<char> input) {
 		return input.Length > 2 && input[0] == '"' && input[^1] == '"' && IsFloat(input[1..^1]);
 	}
 
 	// ^(?!@).*[^\s=\{\}\[\]\"]+$
-	internal static bool IsString(ReadOnlySpan<char> input) {
+	public static bool IsString(ReadOnlySpan<char> input) {
 		return input.Length > 0 && input[0] != '@' && !input.Contains('\n') && !IsStringDelimiter(input[^1]);
 	}
 
 	// ^"[^\n\"]+"$
-	internal static bool IsQuotedString(ReadOnlySpan<char> input) {
+	public static bool IsQuotedString(ReadOnlySpan<char> input) {
 		return input.Length > 2 && input[0] == '"' && input[^1] == '"' && input[1..^1].IndexOfAny('\n', '"') < 0;
 	}
 
 	// ^@[^\s=\{\}\[\]\"]+$
-	internal static bool IsVariable(ReadOnlySpan<char> input) {
+	public static bool IsVariable(ReadOnlySpan<char> input) {
 		if (input.Length < 2 || input[0] != '@') {
 			return false;
 		}
