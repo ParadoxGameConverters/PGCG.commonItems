@@ -17,7 +17,7 @@ public sealed class ParserRegexMatchingTests {
 		};
 		var inputs = new[] {
 			"key", "1", "-1", "-", "--1", "1-", "123456", "1.5", "-1.5", "1x5", "1.", ".5", "1..5", "1.5.5", "1444.11.11", "1:5",
-			"1918.11.", "-1918.11.", "1918.11.11.", "1.5.5.", "1.5.5.5", "1918a.11.11", "1918.11a.11", "1918.11.11a",
+			"1918.11.", "-1918.11.", "1918.11.11.", "1.5.5.", "1444.11.11.11","1918a.11.11", "1918.11a.11", "1918.11.11a",
 			"-.", "-1.", "\u0661\u0662.\u0663\u0664", "\u0661\u0662.\u0663\u0664.\u0665",
 			"\u0661\u0662", "1\u0663", "\u00BD", "\"1\"", "\"-1\"", "\"1.5\"", "\"1x5\"", "\"\"", "\"a\"", "\"a b\"", "\"a\"b", "\"a\"b\"",
 			"\"a\\\"b\"", "\"multi\nline\"", "\"a\u00A0b\"", "a\"", "@var", "@", "@[a+b]", "a@b", "R\"(raw)\"", "R\"(a \"b\")\"",
@@ -44,7 +44,7 @@ public sealed class ParserRegexMatchingTests {
 	private static List<string> MatchedTokens(Regex regex, string input) {
 		var matched = new List<string>();
 		var parser = new Parser();
-		parser.RegisterRegex(regex, (reader, token) => matched.Add(token));
+		parser.RegisterRegex(regex, (_, token) => matched.Add(token));
 		parser.ParseStream(new BufferedReader(input));
 		return matched;
 	}

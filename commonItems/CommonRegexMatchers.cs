@@ -130,58 +130,23 @@ public static class CommonRegexMatchers {
 		if (input.Length > 0 && input[0] == '-') {
 			input = input[1..];
 		}
-		if (input.Length == 0) {
-			return false;
-		}
-
-		var position = 0;
-		while (position < input.Length && char.IsDigit(input[position])) {
-			++position;
-		}
-		if (position == 0) {
-			return false;
-		}
-		if (position == input.Length) {
-			return true;
-		}
-
-		if (input[position] == '.') {
-			if (position == input.Length - 1) {
-				return true;
-			}
-
-			++position;
-			var segmentStart = position;
-			while (position < input.Length && char.IsDigit(input[position])) {
-				++position;
-			}
-			if (position == segmentStart) {
+		// Up to three digit segments, each one followed by a '.' that may also end the date.
+		for (var segment = 0; segment < 3; ++segment) {
+			var digitCount = CountLeadingDigits(input);
+			if (digitCount == 0) {
 				return false;
 			}
-			if (position == input.Length) {
+			input = input[digitCount..];
+			if (input.IsEmpty) {
 				return true;
 			}
-
-			if (input[position] == '.') {
-				if (position == input.Length - 1) {
-					return true;
-				}
-
-				++position;
-				segmentStart = position;
-				while (position < input.Length && char.IsDigit(input[position])) {
-					++position;
-				}
-				if (position == segmentStart) {
-					return false;
-				}
-				if (position == input.Length) {
-					return true;
-				}
-
-				return input[position] == '.' && position == input.Length - 1;
+			if (input[0] != '.') {
+				return false;
 			}
-			return false;
+			input = input[1..];
+			if (input.IsEmpty) {
+				return true;
+			}
 		}
 		return false;
 	}
@@ -192,6 +157,14 @@ public static class CommonRegexMatchers {
 			return true;
 		}
 		return input.Length >= 2 && input[0] == '[' && input[^1] == ']';
+	}
+
+	private static int CountLeadingDigits(ReadOnlySpan<char> input) {
+		var count = 0;
+		while (count < input.Length && char.IsDigit(input[count])) {
+			++count;
+		}
+		return count;
 	}
 
 	private static bool AllDigits(ReadOnlySpan<char> input) {
