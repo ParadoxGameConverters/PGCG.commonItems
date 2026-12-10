@@ -189,18 +189,15 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 		ref string? currentLanguage,
 		ref bool languageSpecified
 	) {
-		if (line.Length < 4) return new(null, null);
+		if (line.Length < 4) {
+			return new(null, null);
+		}
 
-		var span = line;
-		var end = span.Length;
-		while (end > 0 && char.IsWhiteSpace(span[end - 1])) --end;
-		if (end == 0) return new(null, null);
-		span = span[..end];
-
-		var start = 0;
-		while (start < span.Length && char.IsWhiteSpace(span[start])) ++start;
-		if (start >= span.Length) return new(null, null);
-		if (span[start] == '#') return new(null, null);
+		var span = line.TrimEnd();
+		var start = span.Length - span.TrimStart().Length;
+		if (start == span.Length || span[start] == '#') {
+			return new(null, null);
+		}
 
 		var separatorIndex = span[start..].IndexOf(':');
 		if (separatorIndex == -1) return new(null, null);
