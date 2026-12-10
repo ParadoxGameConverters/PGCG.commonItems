@@ -13,12 +13,15 @@ public sealed class ParserRegexMatchingTests {
 		var regexes = new[] {
 			nameof(CommonRegexes.Catchall), nameof(CommonRegexes.Integer), nameof(CommonRegexes.QuotedInteger), nameof(CommonRegexes.Float),
 			nameof(CommonRegexes.QuotedFloat), nameof(CommonRegexes.String), nameof(CommonRegexes.QuotedString), nameof(CommonRegexes.Variable),
+			nameof(CommonRegexes.Date), nameof(CommonRegexes.InterpolatedExpression),
 		};
 		var inputs = new[] {
 			"key", "1", "-1", "-", "--1", "1-", "123456", "1.5", "-1.5", "1x5", "1.", ".5", "1..5", "1.5.5", "1444.11.11", "1:5",
+			"1918.11.", "-1918.11.", "1918.11.11.", "1.5.5.", "1.5.5.5", "1918a.11.11", "1918.11a.11", "1918.11.11a",
+			"-.", "-1.", "\u0661\u0662.\u0663\u0664", "\u0661\u0662.\u0663\u0664.\u0665",
 			"\u0661\u0662", "1\u0663", "\u00BD", "\"1\"", "\"-1\"", "\"1.5\"", "\"1x5\"", "\"\"", "\"a\"", "\"a b\"", "\"a\"b", "\"a\"b\"",
 			"\"a\\\"b\"", "\"multi\nline\"", "\"a\u00A0b\"", "a\"", "@var", "@", "@[a+b]", "a@b", "R\"(raw)\"", "R\"(a \"b\")\"",
-			"x?y", "\"?\"", "\"{\"", "\"=\"", "[a]", "a]", "\u010Cevap\u010Di\u0107i", "a\u2028", "\"\u2028\"",
+			"x?y", "\"?\"", "\"{\"", "\"=\"", "[a]", "[]", "[@]", "@[]", "@@", "@[", "a]", "x[a]", "[a]x", "\u010Cevap\u010Di\u0107i", "a\u2028", "\"\u2028\"",
 		};
 		var data = new TheoryData<string, string>();
 		foreach (var regex in regexes) {
@@ -99,17 +102,23 @@ public sealed class ParserRegexMatchingTests {
 	public void MatcherRegistrationSupportsBothCallbackOverloadsAndQuotedRetry() {
 		var withToken = new List<string>();
 		var withoutToken = new List<string>();
+		var dates = new List<string>();
+		var expressions = new List<string>();
 		var parser = new Parser();
 		parser.RegisterMatcher(CommonRegexMatchers.IsInteger, (_, token) => withToken.Add(token));
 		parser.RegisterKeyword("plain", _ => withoutToken.Add("plain"));
 		parser.RegisterMatcher(
 			static input => input.SequenceEqual("custom".AsSpan()),
 			_ => withoutToken.Add("custom"));
+		parser.RegisterMatcher(CommonRegexMatchers.IsDate, (_, token) => dates.Add(token));
+		parser.RegisterMatcher(CommonRegexMatchers.IsInterpolatedExpression, (_, token) => expressions.Add(token));
 
-		parser.ParseStream(new BufferedReader("\"12\" \"plain\" \"custom\""));
+		parser.ParseStream(new BufferedReader("\"12\" \"plain\" \"custom\" 1918.11.11 @[a+b]"));
 
 		Assert.Equal(["\"12\""], withToken);
 		Assert.Equal(["plain", "custom"], withoutToken);
+		Assert.Equal(["1918.11.11"], dates);
+		Assert.Equal(["@[a+b]"], expressions);
 	}
 
 	[Fact]
@@ -120,5 +129,39 @@ public sealed class ParserRegexMatchingTests {
 
 		Assert.False(regexMatch.Success && regexMatch.Length == input.Length);
 		Assert.False(CommonRegexMatchers.IsCatchall(input));
+	}
+
+	[Theory]
+	[InlineData("1918", true)]
+	[InlineData("-1918", true)]
+	[InlineData("1918.11", true)]
+	[InlineData("-1918.11.", true)]
+	[InlineData("1918.11.11.", true)]
+	[InlineData("1918.11.11.11", false)]
+	[InlineData("1918..11", false)]
+	[InlineData("1918.11..", false)]
+	[InlineData("1918x", false)]
+	[InlineData(".", false)]
+	[InlineData("-", false)]
+	[InlineData("", false)]
+	[InlineData("\u0661\u0662.\u0663", true)]
+	public void DateMatcherMatchesRegexEngineExactly(string input, bool expected) {
+		Assert.Equal(expected, CommonRegexes.Date.Match(input).Success);
+		Assert.Equal(expected, CommonRegexMatchers.IsDate(input));
+	}
+
+	[Theory]
+	[InlineData("@", false)]
+	[InlineData("@var", true)]
+	[InlineData("@[a+b]", true)]
+	[InlineData("[]", true)]
+	[InlineData("[a]", true)]
+	[InlineData("x[a]", false)]
+	[InlineData("[a]x", false)]
+	[InlineData("[a][b]", true)]
+	[InlineData("x[a][b]", false)]
+	public void InterpolatedExpressionMatcherMatchesRegexEngineExactly(string input, bool expected) {
+		Assert.Equal(expected, CommonRegexes.InterpolatedExpression.Match(input).Success && CommonRegexes.InterpolatedExpression.Match(input).Length == input.Length);
+		Assert.Equal(expected, CommonRegexMatchers.IsInterpolatedExpression(input));
 	}
 }

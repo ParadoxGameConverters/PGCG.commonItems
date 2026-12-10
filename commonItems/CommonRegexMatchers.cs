@@ -38,6 +38,12 @@ public static class CommonRegexMatchers {
 		if (ReferenceEquals(regex, CommonRegexes.Variable)) {
 			return IsVariable;
 		}
+		if (ReferenceEquals(regex, CommonRegexes.Date)) {
+			return IsDate;
+		}
+		if (ReferenceEquals(regex, CommonRegexes.InterpolatedExpression)) {
+			return IsInterpolatedExpression;
+		}
 		return null;
 	}
 
@@ -117,6 +123,75 @@ public static class CommonRegexMatchers {
 			}
 		}
 		return true;
+	}
+
+	// ^-?\d+([.]\d+)?([.]\d+)?\.?$
+	public static bool IsDate(ReadOnlySpan<char> input) {
+		if (input.Length > 0 && input[0] == '-') {
+			input = input[1..];
+		}
+		if (input.Length == 0) {
+			return false;
+		}
+
+		var position = 0;
+		while (position < input.Length && char.IsDigit(input[position])) {
+			++position;
+		}
+		if (position == 0) {
+			return false;
+		}
+		if (position == input.Length) {
+			return true;
+		}
+
+		if (input[position] == '.') {
+			if (position == input.Length - 1) {
+				return true;
+			}
+
+			++position;
+			var segmentStart = position;
+			while (position < input.Length && char.IsDigit(input[position])) {
+				++position;
+			}
+			if (position == segmentStart) {
+				return false;
+			}
+			if (position == input.Length) {
+				return true;
+			}
+
+			if (input[position] == '.') {
+				if (position == input.Length - 1) {
+					return true;
+				}
+
+				++position;
+				segmentStart = position;
+				while (position < input.Length && char.IsDigit(input[position])) {
+					++position;
+				}
+				if (position == segmentStart) {
+					return false;
+				}
+				if (position == input.Length) {
+					return true;
+				}
+
+				return input[position] == '.' && position == input.Length - 1;
+			}
+			return false;
+		}
+		return false;
+	}
+
+	// ^@([\s\S]+)|(\[[\s\S]*\])$
+	public static bool IsInterpolatedExpression(ReadOnlySpan<char> input) {
+		if (input.Length > 1 && input[0] == '@') {
+			return true;
+		}
+		return input.Length >= 2 && input[0] == '[' && input[^1] == ']';
 	}
 
 	private static bool AllDigits(ReadOnlySpan<char> input) {
