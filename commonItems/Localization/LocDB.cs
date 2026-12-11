@@ -62,10 +62,10 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 		Parallel.For(0, files.Count, i => {
 			var filePath = files[i].AbsolutePath;
 			try {
-				using var stream = File.OpenText(filePath);
-				var reader = new BufferedReader(stream);
+				// The whole file is decoded at once, and its lines are read as spans of the text.
+				var text = File.ReadAllText(filePath);
 				var currentLanguage = DetermineLanguageFromFileName(filePath);
-				var result = ScrapeStreamToTempDict(reader, currentLanguage);
+				var result = ScrapeTextToTempDict(text, currentLanguage);
 				fileResults[i] = result;
 			} catch (Exception e) {
 				Logger.Warn($"Could not parse localization file {filePath}: {e}");
@@ -99,16 +99,17 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 		return totalLines;
 	}
 
-	private (Dictionary<string, Dictionary<string, string>> keyLangLocs, int lineCount) ScrapeStreamToTempDict(
-		BufferedReader reader,
+	private (Dictionary<string, Dictionary<string, string>> keyLangLocs, int lineCount) ScrapeTextToTempDict(
+		string text,
 		string? currentLanguage = null
 	) {
 		var keyLangLocs = new Dictionary<string, Dictionary<string, string>>(capacity: EstimatedKeysPerFile);
 		var linesRead = 0;
 		bool languageSpecified = currentLanguage != null;
 
-		while (!reader.EndOfStream) {
-			var line = reader.ReadLine();
+		var remaining = text.AsSpan();
+		while (!remaining.IsEmpty) {
+			var line = TakeLine(ref remaining);
 			var (key, loc) = DetermineKeyLocalizationPair(line, ref currentLanguage, ref languageSpecified);
 			if (currentLanguage is null || key is null || loc is null) {
 				continue;
@@ -124,7 +125,25 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 
 		return (keyLangLocs, linesRead);
 	}
-	
+
+	// Lines end where StreamReader.ReadLine ends them: at '\n', '\r' or "\r\n".
+	private static ReadOnlySpan<char> TakeLine(ref ReadOnlySpan<char> text) {
+		var lineEnd = text.IndexOfAny('\r', '\n');
+		if (lineEnd == -1) {
+			var lastLine = text;
+			text = [];
+			return lastLine;
+		}
+
+		var line = text[..lineEnd];
+		var nextLineStart = lineEnd + 1;
+		if (text[lineEnd] == '\r' && nextLineStart < text.Length && text[nextLineStart] == '\n') {
+			++nextLineStart;
+		}
+		text = text[nextLineStart..];
+		return line;
+	}
+
 	/// <summary>
 	/// Scrapes file for localization lines.
 	/// </summary>
@@ -146,7 +165,7 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 
 		while (!reader.EndOfStream) {
 			var line = reader.ReadLine();
-			var (key, loc) = DetermineKeyLocalizationPair(line, ref currentLanguage, ref languageSpecified);
+			var (key, loc) = DetermineKeyLocalizationPair(line.AsSpan(), ref currentLanguage, ref languageSpecified);
 			if (currentLanguage is null) {
 				continue;
 			}
@@ -166,22 +185,19 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 		return linesRead;
 	}
 	private KeyValuePair<string?, string?> DetermineKeyLocalizationPair(
-		string? line,
+		ReadOnlySpan<char> line,
 		ref string? currentLanguage,
 		ref bool languageSpecified
 	) {
-		if (line == null || line.Length < 4) return new(null, null);
+		if (line.Length < 4) {
+			return new(null, null);
+		}
 
-		ReadOnlySpan<char> span = line.AsSpan();
-		var end = span.Length;
-		while (end > 0 && char.IsWhiteSpace(span[end - 1])) --end;
-		if (end == 0) return new(null, null);
-		span = span[..end];
-
-		var start = 0;
-		while (start < span.Length && char.IsWhiteSpace(span[start])) ++start;
-		if (start >= span.Length) return new(null, null);
-		if (span[start] == '#') return new(null, null);
+		var span = line.TrimEnd();
+		var start = span.Length - span.TrimStart().Length;
+		if (start == span.Length || span[start] == '#') {
+			return new(null, null);
+		}
 
 		var separatorIndex = span[start..].IndexOf(':');
 		if (separatorIndex == -1) return new(null, null);
@@ -192,7 +208,11 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 		}
 
 		if (!languageSpecified) {
-			Logger.Warn($"Scraping loc line [{line}] without language specified!");
+			Logger.Warn($"Scraping loc line [{line.ToString()}] without language specified!");
+			return new(null, null);
+		}
+		if (currentLanguage is null) {
+			// The line is in a language that isn't read, so its key and value are never used.
 			return new(null, null);
 		}
 
@@ -205,6 +225,7 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 
 	private bool TryParseLanguageHeader(ReadOnlySpan<char> span, int start, ref string? currentLanguage, ref bool languageSpecified) {
 		if (start != 0 || !span.StartsWith("l_", StringComparison.Ordinal)) return false;
+		currentLanguage = null;
 		if (span.SequenceEqual(baseLanguageHeader.AsSpan())) {
 			currentLanguage = baseLanguage;
 		}
