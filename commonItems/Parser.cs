@@ -335,7 +335,7 @@ public class Parser {
 				break;
 			} else if (inQuotes) {
 				sb.Append(inputChar);
-				if (inputChar == '\"' && previousChar != '\\') {
+				if (inputChar == '\"' && !IsQuoteEscaped(sb)) {
 					break;
 				}
 			} else { // not in quotes
@@ -356,6 +356,15 @@ public class Parser {
 			};
 		}
 		return sb.ToString();
+	}
+
+	// The closing quote was just appended to sb. It is escaped only by an odd run of backslashes in front of it.
+	private static bool IsQuoteEscaped(StringBuilder sb) {
+		var backslashRun = 0;
+		for (var i = sb.Length - 2; i > 0 && sb[i] == '\\'; --i) {
+			++backslashRun;
+		}
+		return backslashRun % 2 != 0;
 	}
 
 	// "WithoutMatching" refers to not matching against registered rules.

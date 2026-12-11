@@ -114,6 +114,27 @@ public sealed class ParserTests {
 	}
 
 	[Fact]
+	public void LexerClosesAStringAfterAnEscapedBackslash() {
+		// The doubled backslash is an escaped backslash, not an escaped quote, so the quote closes the string.
+		var bufferedReader = new BufferedReader(@"key = ""value\\"" next = item");
+
+		Assert.Equal("key", Parser.GetNextLexeme(bufferedReader));
+		Assert.Equal("=", Parser.GetNextLexeme(bufferedReader));
+		Assert.Equal(@"""value\\""", Parser.GetNextLexeme(bufferedReader));
+		Assert.Equal("next", Parser.GetNextLexeme(bufferedReader));
+	}
+
+	[Fact]
+	public void LexerKeepsTheQuoteEscapedByAnOddRunOfBackslashes() {
+		var bufferedReader = new BufferedReader(@"key = ""value\\\"" still quoted"" next");
+
+		Assert.Equal("key", Parser.GetNextLexeme(bufferedReader));
+		Assert.Equal("=", Parser.GetNextLexeme(bufferedReader));
+		Assert.Equal(@"""value\\\"" still quoted""", Parser.GetNextLexeme(bufferedReader));
+		Assert.Equal("next", Parser.GetNextLexeme(bufferedReader));
+	}
+
+	[Fact]
 	public void StringLiteralsAreParsed() {
 		var bufferedReader = new BufferedReader(@"key = R""(value ""quote"" string)""");
 		var test = new Test(bufferedReader);
