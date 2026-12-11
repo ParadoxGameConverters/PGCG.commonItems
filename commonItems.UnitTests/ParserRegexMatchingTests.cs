@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -163,5 +164,30 @@ public sealed class ParserRegexMatchingTests {
 	public void InterpolatedExpressionMatcherMatchesRegexEngineExactly(string input, bool expected) {
 		Assert.Equal(expected, CommonRegexes.InterpolatedExpression.Match(input).Success && CommonRegexes.InterpolatedExpression.Match(input).Length == input.Length);
 		Assert.Equal(expected, CommonRegexMatchers.IsInterpolatedExpression(input));
+	}
+
+	[Fact]
+	public void RegexRulesImplementValueEquality() {
+		var ruleType = typeof(Parser).Assembly.GetType("commonItems.Rule", throwOnError: true)!;
+		var constructor = ruleType.GetConstructor(
+			BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+			binder: null,
+			[typeof(object), typeof(Delegate)],
+			modifiers: null)!;
+		Matcher matcher = CommonRegexMatchers.IsInteger;
+		Matcher differentMatcher = CommonRegexMatchers.IsFloat;
+		SimpleDel callback = static _ => { };
+		SimpleDel differentCallback = static _ => { };
+		var rule = constructor.Invoke([matcher, callback]);
+		var equalRule = constructor.Invoke([matcher, callback]);
+		var differentMatcherRule = constructor.Invoke([differentMatcher, callback]);
+		var differentCallbackRule = constructor.Invoke([matcher, differentCallback]);
+		var equals = ruleType.GetMethod(nameof(object.Equals), [ruleType])!;
+		var equatable = typeof(IEquatable<>).MakeGenericType(ruleType);
+
+		Assert.True(equatable.IsAssignableFrom(ruleType));
+		Assert.True((bool)equals.Invoke(rule, [equalRule])!);
+		Assert.False((bool)equals.Invoke(rule, [differentMatcherRule])!);
+		Assert.False((bool)equals.Invoke(rule, [differentCallbackRule])!);
 	}
 }

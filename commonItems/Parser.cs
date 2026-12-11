@@ -29,7 +29,7 @@ internal sealed class OneArgDelegate(SimpleDel del) : AbstractDelegate {
 	}
 }
 
-internal readonly struct Rule(object matcherOrRegex, Delegate callback) {
+internal readonly struct Rule(object matcherOrRegex, Delegate callback) : IEquatable<Rule> {
 	public Rule(Regex regex, Del del)
 		: this(CommonRegexMatchers.For(regex) is { } matcher ? matcher : regex, del) {
 	}
@@ -42,6 +42,9 @@ internal readonly struct Rule(object matcherOrRegex, Delegate callback) {
 	public Rule(Matcher matcher, SimpleDel simpleDel)
 		: this((object)matcher, simpleDel) {
 	}
+
+	private object MatcherOrRegex => matcherOrRegex;
+	private Delegate Callback => callback;
 
 	public bool MatchesWhole(ReadOnlySpan<char> token) {
 		if (matcherOrRegex is Matcher matcher) {
@@ -61,6 +64,10 @@ internal readonly struct Rule(object matcherOrRegex, Delegate callback) {
 		} else {
 			((Del)callback)(reader, token);
 		}
+	}
+
+	public bool Equals(Rule other) {
+		return ReferenceEquals(MatcherOrRegex, other.MatcherOrRegex) && ReferenceEquals(Callback, other.Callback);
 	}
 }
 
