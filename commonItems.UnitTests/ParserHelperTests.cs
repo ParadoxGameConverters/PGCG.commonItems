@@ -118,6 +118,29 @@ public sealed class ParserHelperTests {
 	}
 
 	[Fact]
+	public void IgnoreItemIgnoresBracedItemWithQuotedBracesRightAfterQuotedString() {
+		// Like the lexer, a closing quote ends the token, so "{" right after "a" is a quoted string of its own.
+		var reader = new BufferedReader("= { text = \"a\"\"{\" nested = { value = 1 } } More text");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void IgnoreItemIgnoresBracedItemWithLiteralQuoteRightAfterQuotedString() {
+		var reader = new BufferedReader("= { text = \"a\"R\"(raw { brace)\" nested = { value = 1 } } More text");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void IgnoreItemIgnoresBracedItemWithQuotedBracesRightAfterQuotedStringClosingBrace() {
+		// A closing brace in a quoted string that directly follows another quoted string must not end the block.
+		var reader = new BufferedReader("= { text = \"a\"\"}\" nested = { value = 1 } } More text");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
 	public void IgnoreItemIgnoresBracedItemWithCommentedBraces() {
 		var reader = new BufferedReader("= { text = value # } { comment braces\n nested = { value = 1 } } More text");
 		ParserHelpers.IgnoreItem(reader);
@@ -127,6 +150,14 @@ public sealed class ParserHelperTests {
 	[Fact]
 	public void IgnoreItemIgnoresBracedItemWithRawLiteralContainingBraces() {
 		var reader = new BufferedReader("= { text = R\"(ignore { these } braces)\" nested = { value = 1 } } More text");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void IgnoreItemIgnoresBracedItemWithQuotedBracesRightAfterInterpolatedExpression() {
+		// The closing bracket ends the token too, so "}" right after @[X] is a quoted string of its own.
+		var reader = new BufferedReader("= { value = @[X]\"}\" nested = { value = 1 } } More text");
 		ParserHelpers.IgnoreItem(reader);
 		Assert.Equal(" More text", reader.ReadToEnd());
 	}
