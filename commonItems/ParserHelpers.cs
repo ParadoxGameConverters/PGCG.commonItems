@@ -90,7 +90,8 @@ public static class ParserHelpers {
 
 	private static State HandleInQuotes(char currentChar, ref char previousChar, ref int tokenLength) {
 		if (currentChar == '"' && previousChar != '\\') {
-			tokenLength = 1;
+			// The closing quote ends the token, so the next character starts a new one: "a""{" is two quoted strings.
+			tokenLength = 0;
 			previousChar = currentChar;
 			return State.Normal;
 		}
@@ -100,7 +101,8 @@ public static class ParserHelpers {
 
 	private static State HandleInLiteralQuote(char currentChar, ref char previousChar, ref int tokenLength) {
 		if (currentChar == '"' && previousChar == ')') {
-			tokenLength = 1;
+			// The closing quote ends the token, so the next character starts a new one.
+			tokenLength = 0;
 			previousChar = currentChar;
 			return State.Normal;
 		}
@@ -110,7 +112,8 @@ public static class ParserHelpers {
 
 	private static State HandleInInterpolatedExpression(char currentChar, ref char previousChar, ref int tokenLength) {
 		if (currentChar == ']') {
-			tokenLength = 1;
+			// The closing bracket ends the token, so the next character starts a new one.
+			tokenLength = 0;
 			previousChar = currentChar;
 			return State.Normal;
 		}
