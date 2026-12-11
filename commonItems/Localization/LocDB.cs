@@ -232,7 +232,9 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 		var commentIndex = headerCandidate.IndexOf('#');
 		if (commentIndex >= 0) headerCandidate = headerCandidate[..commentIndex];
 		headerCandidate = headerCandidate.TrimEnd();
-		if (headerCandidate.IsEmpty || headerCandidate[^1] != ':') return false;
+		if (headerCandidate.IsEmpty || headerCandidate[^1] != ':') {
+			return false;
+		}
 
 		languageSpecified = true;
 		if (headerCandidate.SequenceEqual(baseLanguageHeader.AsSpan())) {
@@ -240,7 +242,9 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 			return true;
 		}
 		for (var i = 0; i < otherLanguageHeaders.Length; ++i) {
-			if (!headerCandidate.SequenceEqual(otherLanguageHeaders[i].AsSpan())) continue;
+			if (!headerCandidate.SequenceEqual(otherLanguageHeaders[i].AsSpan())) {
+				continue;
+			}
 			currentLanguage = otherLanguages[i];
 			return true;
 		}
