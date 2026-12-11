@@ -16,6 +16,10 @@ public sealed class NormalizeStringPathTests {
 		Assert.Equal("string123", CommonFunctions.NormalizeStringPath(str));
 	}
 	[Fact]
+	public void SpacesAndDashesAreReplaced() {
+		Assert.Equal("my_file_name.dds", CommonFunctions.NormalizeStringPath("my file-name.dds"));
+	}
+	[Fact]
 	public void TabsAreSkipped() {
 		const string str = "\tstring123\t";
 		Assert.Equal("string123", CommonFunctions.NormalizeStringPath(str));

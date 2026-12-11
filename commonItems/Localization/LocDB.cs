@@ -224,16 +224,28 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 	}
 
 	private bool TryParseLanguageHeader(ReadOnlySpan<char> span, int start, ref string? currentLanguage, ref bool languageSpecified) {
-		if (start != 0 || !span.StartsWith("l_", StringComparison.Ordinal)) return false;
-		currentLanguage = null;
-		if (span.SequenceEqual(baseLanguageHeader.AsSpan())) {
+		if (!span[start..].StartsWith("l_", StringComparison.Ordinal)) return false;
+
+		// Only a bare "l_language:" line, optionally followed by a comment, is a header.
+		// Keys such as l_german:1 "Deutsch" also start with l_.
+		var headerCandidate = span[start..];
+		var commentIndex = headerCandidate.IndexOf('#');
+		if (commentIndex >= 0) headerCandidate = headerCandidate[..commentIndex];
+		headerCandidate = headerCandidate.TrimEnd();
+		if (headerCandidate.IsEmpty || headerCandidate[^1] != ':') return false;
+
+		languageSpecified = true;
+		if (headerCandidate.SequenceEqual(baseLanguageHeader.AsSpan())) {
 			currentLanguage = baseLanguage;
+			return true;
 		}
 		for (var i = 0; i < otherLanguageHeaders.Length; ++i) {
-			if (!span.SequenceEqual(otherLanguageHeaders[i].AsSpan())) continue;
+			if (!headerCandidate.SequenceEqual(otherLanguageHeaders[i].AsSpan())) continue;
 			currentLanguage = otherLanguages[i];
+			return true;
 		}
-		languageSpecified = true;
+
+		currentLanguage = null; // a header for a language that isn't read
 		return true;
 	}
 

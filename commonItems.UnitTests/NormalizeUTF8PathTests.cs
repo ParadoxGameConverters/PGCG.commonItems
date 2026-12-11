@@ -16,9 +16,22 @@ public sealed class NormalizeUTF8PathTests {
 		Assert.Equal("string123", CommonFunctions.NormalizeUTF8Path(str));
 	}
 	[Fact]
+	public void ReservedCharactersAreReplaced() {
+		Assert.Equal("a_b_c_d_e_f_g_h_i", CommonFunctions.NormalizeUTF8Path("a/b\\c:d*e?f\"g<h>i"));
+	}
+	[Fact]
+	public void OrdinaryCharactersAreKept() {
+		Assert.Equal("my file-name.dds", CommonFunctions.NormalizeUTF8Path("my file-name.dds"));
+	}
+	[Fact]
 	public void TabsAreSkipped() {
 		const string str = "\tstring123\t";
 		Assert.Equal("string123", CommonFunctions.NormalizeUTF8Path(str));
+	}
+	[Fact]
+	public void LineBreaksAreSkipped() {
+		Assert.Equal("abc", CommonFunctions.NormalizeUTF8Path("a\tb\nc"));
+		Assert.Equal("abc", CommonFunctions.NormalizeUTF8Path("a\rb\tc"));
 	}
 	[Theory]
 	[InlineData("Eyalet-i Cezayir-i G\u00E2rb")] // "â" as meant in a Windows-1252 save

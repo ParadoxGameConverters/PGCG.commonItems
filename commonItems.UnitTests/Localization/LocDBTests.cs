@@ -250,4 +250,57 @@ public sealed class LocDBTests {
 		Assert.Equal("Roman", locDB.GetLocBlockForKey(testLocKey)!["english"]);
 		Assert.Equal("Romain", locDB.GetLocBlockForKey(testLocKey)!["french"]);
 	}
+
+	[Fact]
+	public void UnsupportedLanguageHeaderClearsCurrentLanguage() {
+		var output = new StringWriter();
+		Console.SetOut(output);
+
+		var locDB = new LocDB("base_language", "second_language");
+		var reader = new BufferedReader(
+			"l_base_language:\n" +
+			" KEY:0 \"base_value\"\n" +
+			"l_third_language:\n" +
+			" KEY_TWO:0 \"unsupported_value\""
+		);
+
+		var lines = locDB.ScrapeStream(reader);
+
+		Assert.Equal(1, lines);
+		Assert.Null(locDB.GetLocBlockForKey("KEY_TWO"));
+		// Unlike the C++ version, lines of languages that aren't read are skipped without a warning.
+		Assert.DoesNotContain("without language specified!", output.ToString());
+	}
+
+	[Fact]
+	public void KeysStartingWithLanguagePrefixAreNotLanguageHeaders() {
+		var locDB = new LocDB("base_language", "second_language");
+		var reader = new BufferedReader(
+			"l_base_language:\n" +
+			" l_german:1 \"Deutsch\"\n" +
+			" l_some_lake:0 \"Some Lake\"\n" +
+			" KEY:0 \"base_value\"\n"
+		);
+
+		var lines = locDB.ScrapeStream(reader);
+
+		Assert.Equal(3, lines);
+		Assert.Equal("Deutsch", locDB.GetLocBlockForKey("l_german")!["base_language"]);
+		Assert.Equal("Some Lake", locDB.GetLocBlockForKey("l_some_lake")!["base_language"]);
+		Assert.Equal("base_value", locDB.GetLocBlockForKey("KEY")!["base_language"]);
+	}
+
+	[Fact]
+	public void LanguageHeaderCanBeFollowedByComment() {
+		var locDB = new LocDB("base_language", "second_language");
+		var reader = new BufferedReader(
+			"l_second_language: # some comment\n" +
+			" KEY:0 \"second_value\"\n"
+		);
+
+		var lines = locDB.ScrapeStream(reader);
+
+		Assert.Equal(1, lines);
+		Assert.Equal("second_value", locDB.GetLocBlockForKey("KEY")!["second_language"]);
+	}
 }

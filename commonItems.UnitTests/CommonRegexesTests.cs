@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using System.Text.RegularExpressions;
+using Xunit;
 
 namespace commonItems.UnitTests;
 
@@ -224,6 +225,49 @@ public sealed class CommonRegexesTests {
 	[Fact]
 	public void QuotedStringRegexMatchesQuotedEquals() {
 		Assert.Matches(CommonRegexes.QuotedString, @"""1234-abcd=""");
+	}
+
+	[Theory]
+	[InlineData("1.5", true)]
+	[InlineData("-12.34", true)]
+	[InlineData("\"12.34\"", true)]
+	[InlineData("12x34", false)]
+	[InlineData("1:2", false)]
+	[InlineData("\"12x34\"", false)]
+	public void FloatRegexNeedsADotBetweenTheDigits(string lexeme, bool expected) {
+		Regex regex = lexeme.StartsWith('"') ? CommonRegexes.QuotedFloat : CommonRegexes.Float;
+
+		Assert.Equal(expected, ParserMatches(regex, lexeme));
+	}
+
+	[Fact]
+	public void CaretIsAnOrdinaryCharacterInCatchallAndStringRegexes() {
+		Assert.True(ParserMatches(CommonRegexes.Catchall, "a^b"));
+		Assert.True(ParserMatches(CommonRegexes.String, "a^b"));
+		Assert.False(ParserMatches(CommonRegexes.Catchall, "a?b"));
+		Assert.False(ParserMatches(CommonRegexes.String, "a[b"));
+		Assert.False(ParserMatches(CommonRegexes.String, "a]b"));
+	}
+
+	[Fact]
+	public void StringRegexDoesNotMatchInternalDelimiters() {
+		Assert.DoesNotMatch(CommonRegexes.String, "a[b");
+		Assert.DoesNotMatch(CommonRegexes.String, "a]b");
+		Assert.DoesNotMatch(CommonRegexes.String, @"a""b");
+		Assert.DoesNotMatch(CommonRegexes.String, "two words");
+		Assert.False(CommonRegexMatchers.IsString("a[b"));
+		Assert.False(CommonRegexMatchers.IsString("a]b"));
+		Assert.False(CommonRegexMatchers.IsString(@"a""b"));
+		Assert.False(CommonRegexMatchers.IsString("two words"));
+	}
+
+	// Whether a parser with only this regex registered hands the lexeme to it, like the C++ parserMatches helper.
+	private static bool ParserMatches(Regex regex, string lexeme) {
+		var matched = false;
+		var parser = new Parser();
+		parser.RegisterRegex(regex, (_, _) => matched = true);
+		parser.ParseStream(new BufferedReader(lexeme));
+		return matched;
 	}
 
 	[Fact]
