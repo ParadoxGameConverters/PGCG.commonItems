@@ -86,6 +86,20 @@ public sealed class ModFilesystemTests {
 	}
 
 	[Fact]
+	public void ReplacePathOnlyBlocksActualPathWhenReplacePathHasSameLength() {
+		var modOne = new Mod("Mod One", "TestFiles/ModFilesystem/GetActualFileLocation/mod_one");
+		var modTwo = new Mod("Mod Two", "TestFiles/ModFilesystem/GetActualFileLocation/mod_two");
+		var modThree = new Mod("Mod Three", "TestFiles/ModFilesystem/GetActualFileLocation/mod_three", [],
+			new HashSet<string> {"test_fold12"});
+		var modFS = new ModFilesystem("TestFiles/ModFilesystem/GetActualFileLocation/game_root",
+			[modOne, modTwo, modThree]);
+
+		var filePath = modFS.GetActualFileLocation("test_folder/test_file.txt");
+		Assert.NotNull(filePath);
+		Assert.Equal("TestFiles/ModFilesystem/GetActualFileLocation/mod_two/test_folder/test_file.txt", filePath);
+	}
+
+	[Fact]
 	public void MissingFolderReturnsNull() {
 		var modFS = new ModFilesystem("TestFiles/ModFilesystem/GetActualFileLocation/game_root", new List<Mod>());
 
