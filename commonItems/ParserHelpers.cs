@@ -1,4 +1,7 @@
-﻿namespace commonItems;
+﻿using System;
+using System.Buffers;
+
+namespace commonItems;
 
 public static class ParserHelpers {
 	public static void IgnoreItem(BufferedReader reader) {
@@ -30,6 +33,28 @@ public static class ParserHelpers {
 		var state = State.Normal;
 
 		while (!reader.EndOfStream) {
+			// Skip straight through the reader's buffer up to the next character that can change the state, depth or token start.
+			var buffered = reader.GetBufferedChars();
+			if (!buffered.IsEmpty) {
+				var runLength = state switch {
+					State.InQuotes or State.InLiteralQuote => buffered.IndexOf('"'),
+					State.InInterpolatedExpression => buffered.IndexOf(']'),
+					_ => buffered.IndexOfAny(NormalStateStops),
+				};
+				if (runLength < 0) {
+					runLength = buffered.Length;
+				}
+				if (runLength > 0) {
+					var run = buffered[..runLength];
+					if (state == State.Normal) {
+						tokenLength = TokenLengthAfter(run, tokenLength);
+					}
+					previousChar = run[^1];
+					reader.Consume(runLength);
+					continue;
+				}
+			}
+
 			var currentChar = (char)reader.Read();
 			switch (state) {
 				case State.InQuotes:
@@ -49,9 +74,24 @@ public static class ParserHelpers {
 		}
 	}
 
+	// In the normal state, these characters are handled one by one; the others only update tokenLength and previousChar.
+	private static readonly SearchValues<char> NormalStateStops = SearchValues.Create("#\"[{}");
+
+	// The tokenLength that HandleDefaultChar arrives at after the run, none of whose characters is in NormalStateStops.
+	private static int TokenLengthAfter(ReadOnlySpan<char> run, int tokenLength) {
+		for (var i = run.Length - 1; i >= 0; --i) {
+			var c = run[i];
+			if (c is '=' or '?' || char.IsWhiteSpace(c)) {
+				return run.Length - 1 - i;
+			}
+		}
+		return tokenLength + run.Length;
+	}
+
 	private static State HandleInQuotes(char currentChar, ref char previousChar, ref int tokenLength) {
 		if (currentChar == '"' && previousChar != '\\') {
-			tokenLength = 1;
+			// The closing quote ends the token, so the next character starts a new one: "a""{" is two quoted strings.
+			tokenLength = 0;
 			previousChar = currentChar;
 			return State.Normal;
 		}
@@ -61,7 +101,8 @@ public static class ParserHelpers {
 
 	private static State HandleInLiteralQuote(char currentChar, ref char previousChar, ref int tokenLength) {
 		if (currentChar == '"' && previousChar == ')') {
-			tokenLength = 1;
+			// The closing quote ends the token, so the next character starts a new one.
+			tokenLength = 0;
 			previousChar = currentChar;
 			return State.Normal;
 		}
@@ -71,7 +112,8 @@ public static class ParserHelpers {
 
 	private static State HandleInInterpolatedExpression(char currentChar, ref char previousChar, ref int tokenLength) {
 		if (currentChar == ']') {
-			tokenLength = 1;
+			// The closing bracket ends the token, so the next character starts a new one.
+			tokenLength = 0;
 			previousChar = currentChar;
 			return State.Normal;
 		}

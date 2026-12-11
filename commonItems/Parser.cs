@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -10,6 +11,7 @@ namespace commonItems;
 
 public delegate void Del(BufferedReader sr, string keyword);
 public delegate void SimpleDel(BufferedReader sr);
+public delegate bool Matcher(ReadOnlySpan<char> input);
 
 internal abstract class AbstractDelegate {
 	public abstract void Execute(BufferedReader sr, string token);
@@ -27,10 +29,53 @@ internal sealed class OneArgDelegate(SimpleDel del) : AbstractDelegate {
 	}
 }
 
+internal readonly struct Rule(object matcherOrRegex, Delegate callback) : IEquatable<Rule> {
+	public Rule(Regex regex, Del del)
+		: this(CommonRegexMatchers.For(regex) is { } matcher ? matcher : regex, del) {
+	}
+	public Rule(Regex regex, SimpleDel simpleDel)
+		: this(CommonRegexMatchers.For(regex) is { } matcher ? matcher : regex, simpleDel) {
+	}
+	public Rule(Matcher matcher, Del del)
+		: this((object)matcher, del) {
+	}
+	public Rule(Matcher matcher, SimpleDel simpleDel)
+		: this((object)matcher, simpleDel) {
+	}
+
+	private object MatcherOrRegex => matcherOrRegex;
+	private Delegate Callback => callback;
+
+	public bool MatchesWhole(ReadOnlySpan<char> token) {
+		if (matcherOrRegex is Matcher matcher) {
+			return matcher(token);
+		}
+
+		// Only the first match counts, as with Regex.Match.
+		foreach (var match in ((Regex)matcherOrRegex).EnumerateMatches(token)) {
+			return match.Length == token.Length;
+		}
+		return false;
+	}
+
+	public void Execute(BufferedReader reader, string token) {
+		if (callback is SimpleDel simpleDel) {
+			simpleDel(reader);
+		} else {
+			((Del)callback)(reader, token);
+		}
+	}
+
+	public bool Equals(Rule other) {
+		return ReferenceEquals(MatcherOrRegex, other.MatcherOrRegex) && ReferenceEquals(Callback, other.Callback);
+	}
+}
+
 public class Parser {
 	public Parser(bool implicitVariableHandling = false) {
+		keywordSpanLookup = keywordRules.GetAlternateLookup<ReadOnlySpan<char>>();
 		if (implicitVariableHandling) {
-			regexRules.Add((CommonRegexes.Variable, new TwoArgDelegate((reader, varStr) => {
+			regexRules.Add(new Rule(CommonRegexes.Variable, (reader, varStr) => {
 				var value = reader.GetString();
 				var variableName = varStr[1..];
 				if (int.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out int intValue)) {
@@ -42,7 +87,7 @@ public class Parser {
 					return;
 				}
 				reader.Variables[variableName] = value;
-			})));
+			}));
 		}
 	}
 
@@ -60,16 +105,22 @@ public class Parser {
 		keywordRules[keyword] = new OneArgDelegate(del);
 	}
 	public void RegisterRegex(string keyword, Del del) {
-		regexRules.Add((new Regex(keyword), new TwoArgDelegate(del)));
+		regexRules.Add(new Rule(new Regex(keyword), del));
 	}
 	public void RegisterRegex(string keyword, SimpleDel del) {
-		regexRules.Add((new Regex(keyword), new OneArgDelegate(del)));
+		regexRules.Add(new Rule(new Regex(keyword), del));
 	}
 	public void RegisterRegex(Regex regex, Del del) {
-		regexRules.Add((regex, new TwoArgDelegate(del)));
+		regexRules.Add(new Rule(regex, del));
 	}
 	public void RegisterRegex(Regex regex, SimpleDel del) {
-		regexRules.Add((regex, new OneArgDelegate(del)));
+		regexRules.Add(new Rule(regex, del));
+	}
+	public void RegisterMatcher(Matcher matcher, Del del) {
+		regexRules.Add(new Rule(matcher, del));
+	}
+	public void RegisterMatcher(Matcher matcher, SimpleDel del) {
+		regexRules.Add(new Rule(matcher, del));
 	}
 
 	public void ClearRegisteredRules() {
@@ -84,24 +135,26 @@ public class Parser {
 			return true;
 		}
 		// Linear scan over regex rules (typically 1-5 entries).
-		foreach (var (regex, fun) in regexRules) {
-			var match = regex.Match(token);
-			if (match.Success && match.Length == token.Length) {
-				fun.Execute(reader, token);
+		var rules = CollectionsMarshal.AsSpan(regexRules);
+		for (var i = 0; i < rules.Length; ++i) {
+			ref readonly var rule = ref rules[i];
+			if (rule.MatchesWhole(token)) {
+				rule.Execute(reader, token);
 				return true;
 			}
 		}
 		// Lazy RemQuotes: only strip and retry if token is quoted.
 		if (token.Length >= 2 && token[0] == '"' && token[^1] == '"') {
-			var strippedToken = token[1..^1];
-			if (keywordRules.TryGetValue(strippedToken, out var strippedFun)) {
+			var strippedToken = token.AsSpan(1, token.Length - 2);
+			if (keywordSpanLookup.TryGetValue(strippedToken, out var strippedFun)) {
 				strippedFun.Execute(reader, token);
 				return true;
 			}
-			foreach (var (regex, fun) in regexRules) {
-				var match = regex.Match(strippedToken);
-				if (match.Success && match.Length == strippedToken.Length) {
-					fun.Execute(reader, token);
+			rules = CollectionsMarshal.AsSpan(regexRules);
+			for (var i = 0; i < rules.Length; ++i) {
+				ref readonly var rule = ref rules[i];
+				if (rule.MatchesWhole(strippedToken)) {
+					rule.Execute(reader, token);
 					return true;
 				}
 			}
@@ -222,6 +275,28 @@ public class Parser {
 		var previousChar = '\0';
 
 		while (true) {
+			// Fastest path: a run of characters that need no special handling is appended straight from the reader's buffer,
+			// and the whitespace in front of a lexeme is skipped the same way. The character that ends a run goes through the paths below.
+			var buffered = reader.GetBufferedChars();
+			if (!buffered.IsEmpty) {
+				var runLength = 0;
+				while (runLength < buffered.Length && buffered[runLength] < 128 && FastLexemeChars[buffered[runLength]]) {
+					++runLength;
+				}
+				if (runLength == 0 && sb.Length == 0 && !inLiteralQuote && !inInterpolatedExpression) {
+					while (runLength < buffered.Length && buffered[runLength] is ' ' or '\t' or '\r' or '\n') {
+						++runLength;
+					}
+				} else if (runLength > 0) {
+					sb.Append(buffered[..runLength]);
+				}
+				if (runLength > 0) {
+					previousChar = buffered[runLength - 1];
+					reader.Consume(runLength);
+					continue;
+				}
+			}
+
 			var rawChar = reader.Read();
 			if (rawChar == -1) {
 				break;
@@ -402,7 +477,11 @@ public class Parser {
 
 	private static void FastForwardTo0Depth(BufferedReader reader, ref int braceDepth, StringBuilder tokensSoFar) {
 		while (braceDepth != 0) {
-			var inputChar = (char)reader.Read();
+			var rawChar = reader.Read();
+			if (rawChar == -1) {
+				break;
+			}
+			var inputChar = (char)rawChar;
 			switch (inputChar) {
 				case '{':
 					++braceDepth;
@@ -495,5 +574,6 @@ public class Parser {
 	}
 
 	private readonly Dictionary<string, AbstractDelegate> keywordRules = new();
-	private readonly List<(Regex regex, AbstractDelegate fun)> regexRules = [];
+	private readonly Dictionary<string, AbstractDelegate>.AlternateLookup<ReadOnlySpan<char>> keywordSpanLookup;
+	private readonly List<Rule> regexRules = [];
 }

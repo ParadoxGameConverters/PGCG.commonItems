@@ -263,6 +263,17 @@ public sealed class ParserTests {
 	}
 
 	[Fact]
+	public void GetNextLexemeReadsLexemesLongerThanTheReadBuffer() {
+		var longName = new string('a', 2000) + "_" + new string('b', 2000);
+		var reader = new BufferedReader(new string(' ', 3000) + "\t\r\n" + longName + "=\"" + new string('c', 3000) + "\" next");
+
+		Assert.Equal(longName, Parser.GetNextLexeme(reader));
+		Assert.Equal("=", Parser.GetNextLexeme(reader));
+		Assert.Equal("\"" + new string('c', 3000) + "\"", Parser.GetNextLexeme(reader));
+		Assert.Equal("next", Parser.GetNextLexeme(reader));
+	}
+
+	[Fact]
 	public void GetNextLexemeSkipsComments() {
 		var reader = new BufferedReader("key1 = value1#this is a comment\n key2=value2");
 		var lexeme1 = Parser.GetNextLexeme(reader);
@@ -350,6 +361,17 @@ public sealed class ParserTests {
 			RegisterKeyword("broken", (_, k) => broken = k);
 			ParseStream(bufferedReader);
 		}
+	}
+
+	[Fact]
+	public void FastForwardTo0DepthStopsAtTheEndOfAnUnclosedBlock() {
+		// The block is never closed, so the fast-forward reaches the end of the stream instead of brace depth 0.
+		var bufferedReader = new BufferedReader("= { key = value = { broken }");
+		var test = new Test7(bufferedReader);
+		Assert.Equal("key", test.key);
+		Assert.Equal("value", test.value);
+		Assert.Null(test.broken);
+		Assert.True(bufferedReader.EndOfStream);
 	}
 
 	[Fact]
