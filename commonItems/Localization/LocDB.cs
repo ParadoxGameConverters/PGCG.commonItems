@@ -225,6 +225,7 @@ public class LocDB : IdObjectCollection<string, LocBlock> {
 
 	private bool TryParseLanguageHeader(ReadOnlySpan<char> span, int start, ref string? currentLanguage, ref bool languageSpecified) {
 		if (start != 0 || !span.StartsWith("l_", StringComparison.Ordinal)) return false;
+		currentLanguage = null;
 		if (span.SequenceEqual(baseLanguageHeader.AsSpan())) {
 			currentLanguage = baseLanguage;
 		}

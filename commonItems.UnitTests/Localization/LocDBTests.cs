@@ -186,14 +186,15 @@ public sealed class LocDBTests {
 		try {
 			const string text =
 				"l_korean:\n key0:0 \"korean\"\r\n" +
-				"l_english:\r\n key1:0 \"one\"\r key2:0 \"two\"\n\n" +
+				"l_english:\r\n key1:0 \"one\"\r key2:0 \"two\"   \n\n    \n" +
+				"l_korean:\n key4:0 \"korean again\"\r\n" +
 				"l_french:\r key1:0 \"un\"\r\n key3:0 \"trois\"";
 			File.WriteAllText(Path.Combine(locPath, "mixed.yml"), text, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
 			var locDB = new LocDB("english", "french");
 			locDB.ScrapeLocalizations(new ModFilesystem(gamePath, new List<Mod>()));
 			var streamLocDB = new LocDB("english", "french");
-			streamLocDB.ScrapeStream(new BufferedReader(text));
+			Assert.Equal(4, streamLocDB.ScrapeStream(new BufferedReader(text)));
 
 			foreach (var db in new[] { locDB, streamLocDB }) {
 				Assert.Null(db.GetLocBlockForKey("key0"));
@@ -201,6 +202,7 @@ public sealed class LocDBTests {
 				Assert.Equal("un", db.GetLocBlockForKey("key1")!["french"]);
 				Assert.Equal("two", db.GetLocBlockForKey("key2")!["english"]);
 				Assert.Equal("trois", db.GetLocBlockForKey("key3")!["french"]);
+				Assert.Null(db.GetLocBlockForKey("key4"));
 			}
 		} finally {
 			Directory.Delete(gamePath, recursive: true);
