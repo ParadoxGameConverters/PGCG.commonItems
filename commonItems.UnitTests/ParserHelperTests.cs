@@ -56,6 +56,29 @@ public sealed class ParserHelperTests {
 	}
 
 	[Fact]
+	public void IgnoreItemClosesAStringAfterAnEscapedBackslash() {
+		// The doubled backslash is an escaped backslash, not an escaped quote, so the brace after the quote closes the block.
+		var reader = new BufferedReader("""= { a = "x\\" } More text""");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void IgnoreItemKeepsTheQuoteEscapedByAnOddRunOfBackslashes() {
+		var reader = new BufferedReader("""= { a = "x\\\" }" } More text""");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void IgnoreItemHandlesABackslashRunAcrossTheReadBufferBoundary() {
+		// The reader buffers 1024 characters at a time; the doubled backslash straddles that boundary.
+		var reader = new BufferedReader("= { a = \"" + new string('x', 1014) + "\\\\" + "\" } More text");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
 	public void IgnoreItemIgnoresAssignedBracedItemOnExistsEquals() {
 		var input = new BufferedReader("?= { { ignore_me } } More text");
 		ParserHelpers.IgnoreItem(input);

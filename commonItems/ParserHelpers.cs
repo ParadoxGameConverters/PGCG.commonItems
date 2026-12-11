@@ -30,6 +30,7 @@ public static class ParserHelpers {
 		int braceDepth = 1;
 		char previousChar = '\0';
 		int tokenLength = 0;
+		int backslashRun = 0; // consecutive backslashes immediately before the current character
 		var state = State.Normal;
 
 		while (!reader.EndOfStream) {
@@ -48,6 +49,8 @@ public static class ParserHelpers {
 					var run = buffered[..runLength];
 					if (state == State.Normal) {
 						tokenLength = TokenLengthAfter(run, tokenLength);
+					} else if (state == State.InQuotes) {
+						backslashRun = BackslashRunAfter(run, backslashRun);
 					}
 					previousChar = run[^1];
 					reader.Consume(runLength);
@@ -58,7 +61,7 @@ public static class ParserHelpers {
 			var currentChar = (char)reader.Read();
 			switch (state) {
 				case State.InQuotes:
-					state = HandleInQuotes(currentChar, ref previousChar, ref tokenLength);
+					state = HandleInQuotes(currentChar, ref previousChar, ref tokenLength, ref backslashRun);
 					break;
 				case State.InLiteralQuote:
 					state = HandleInLiteralQuote(currentChar, ref previousChar, ref tokenLength);
@@ -88,14 +91,30 @@ public static class ParserHelpers {
 		return tokenLength + run.Length;
 	}
 
-	private static State HandleInQuotes(char currentChar, ref char previousChar, ref int tokenLength) {
-		if (currentChar == '"' && previousChar != '\\') {
+	// The backslash run that is still open at the end of the run, carried over from the characters before it.
+	private static int BackslashRunAfter(ReadOnlySpan<char> run, int backslashRun) {
+		var trailingBackslashes = 0;
+		for (var i = run.Length - 1; i >= 0 && run[i] == '\\'; --i) {
+			++trailingBackslashes;
+		}
+		return trailingBackslashes == run.Length ? backslashRun + run.Length : trailingBackslashes;
+	}
+
+	private static State HandleInQuotes(char currentChar, ref char previousChar, ref int tokenLength, ref int backslashRun) {
+		if (currentChar == '\\') {
+			++backslashRun;
+			previousChar = currentChar;
+			return State.InQuotes;
+		}
+		// Only an odd number of backslashes escapes the quote.
+		var closesString = currentChar == '"' && backslashRun % 2 == 0;
+		backslashRun = 0;
+		previousChar = currentChar;
+		if (closesString) {
 			// The closing quote ends the token, so the next character starts a new one: "a""{" is two quoted strings.
 			tokenLength = 0;
-			previousChar = currentChar;
 			return State.Normal;
 		}
-		previousChar = currentChar;
 		return State.InQuotes;
 	}
 
