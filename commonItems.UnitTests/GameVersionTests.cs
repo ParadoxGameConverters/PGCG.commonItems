@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using Xunit;
 
 namespace commonItems.UnitTests;
@@ -508,5 +509,77 @@ public sealed class GameVersionTests {
 		var modSupportedVersion = new GameVersion(modSupportedVersionStr);
 		var installedGameVersion = new GameVersion(installedGameVersionStr);
 		Assert.Equal(expectedResult, GameVersion.IsModCompatibleWithGame(modSupportedVersion, installedGameVersion));
+	}
+
+	[Fact]
+	public void GameVersionStringSkipsLeadingWhitespaceAndPlusSigns() {
+		var version = new GameVersion(" 1.+2. 3.+4");
+
+		Assert.Equal("1.2.3.4", version.ToShortString());
+	}
+
+	[Fact]
+	public void GameVersionStringAcceptsNegativeParts() {
+		var version = new GameVersion("-1.-2");
+
+		Assert.Equal("-1.-2", version.ToShortString());
+	}
+
+	[Fact]
+	public void GameVersionStringIgnoresPartsAfterFourth() {
+		var version = new GameVersion("1.2.3.4.5.6");
+
+		Assert.Equal("1.2.3.4", version.ToShortString());
+	}
+
+	[Fact]
+	public void GameVersionStringWithTrailingDotThrows() {
+		Assert.Throws<FormatException>(() => new GameVersion("1.2."));
+	}
+
+	[Fact]
+	public void GameVersionStringWithEmptyPartThrows() {
+		Assert.Throws<FormatException>(() => new GameVersion("1..3"));
+	}
+
+	[Fact]
+	public void GameVersionStringWithNonNumericPartThrows() {
+		Assert.Throws<FormatException>(() => new GameVersion("1.beta"));
+	}
+
+	[Fact]
+	public void GameVersionStringWithOverflowingPartThrows() {
+		Assert.Throws<OverflowException>(() => new GameVersion("1.99999999999"));
+	}
+
+	[Fact]
+	public void GameVersionStringAcceptsIntLimits() {
+		var version = new GameVersion("2147483647.-2147483648");
+
+		Assert.Equal("2147483647.-2147483648", version.ToShortString());
+	}
+
+	[Fact]
+	public void ShortNameSkipsMissingParts() {
+		var version1 = new GameVersion(1, null, 3, null);
+		var version2 = new GameVersion(1, 2, null, 4);
+		var version3 = new GameVersion(null, 2, 3, 4);
+
+		Assert.Equal("1.3", version1.ToShortString());
+		Assert.Equal("1.2.4", version2.ToShortString());
+		Assert.Equal(".2.3.4", version3.ToShortString());
+	}
+
+	[Fact]
+	public void WildCardStopsAtFirstMissingPart() {
+		var version1 = new GameVersion(1, null, 3, null);
+		var version2 = new GameVersion(1, 2, null, 4);
+		var version3 = new GameVersion(null, 2, 3, 4);
+		var version4 = new GameVersion(1, 2, 3, null);
+
+		Assert.Equal("1.*", version1.ToWildCard());
+		Assert.Equal("1.2.*", version2.ToWildCard());
+		Assert.Equal("*", version3.ToWildCard());
+		Assert.Equal("1.2.3.*", version4.ToWildCard());
 	}
 }

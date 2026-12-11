@@ -32,14 +32,14 @@ public static partial class CommonRegexes {
 	private static partial Regex GetIntegerRegex();
 	[GeneratedRegex("^\"-?\\d+\"$")]
 	private static partial Regex GetQuotedIntegerRegex();
-	[GeneratedRegex(@"^-?\d+(.\d+)?$")]
+	[GeneratedRegex(@"^-?\d+(\.\d+)?$")]
 	private static partial Regex GetFloatRegex();
-	[GeneratedRegex("^\"-?\\d+(.\\d+)?\"$")]
+	[GeneratedRegex(@"^""-?\d+(\.\d+)?""$")]
 	private static partial Regex GetQuotedFloatRegex();
 	[GeneratedRegex(@"^-?\d+([.]\d+)?([.]\d+)?\.?$")]
 	private static partial Regex GetDateRegex();
 	
-	[GeneratedRegex("^(?!@).*[^\\s=\\{\\}\\[\\]\\\"]+$")]
+	[GeneratedRegex(@"^(?!@)[^\s={}\[\]""]+$")]
 	private static partial Regex GetStringRegex();
 	
 	[GeneratedRegex(@"^""[^\n\""]+""$")]

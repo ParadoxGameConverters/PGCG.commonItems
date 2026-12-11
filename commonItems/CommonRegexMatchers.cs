@@ -78,7 +78,7 @@ public static class CommonRegexMatchers {
 		return input.Length > 2 && input[0] == '"' && input[^1] == '"' && IsInteger(input[1..^1]);
 	}
 
-	// ^-?\d+(.\d+)?$  ('.' is any character but \n)
+	// ^-?\d+(\.\d+)?$
 	public static bool IsFloat(ReadOnlySpan<char> input) {
 		if (input.Length > 0 && input[0] == '-') {
 			input = input[1..];
@@ -94,17 +94,25 @@ public static class CommonRegexMatchers {
 			return true;
 		}
 		var fraction = input[(firstNonDigit + 1)..];
-		return input[firstNonDigit] != '\n' && fraction.Length > 0 && AllDigits(fraction);
+		return input[firstNonDigit] == '.' && fraction.Length > 0 && AllDigits(fraction);
 	}
 
-	// ^"-?\d+(.\d+)?"$
+	// ^"-?\d+(\.\d+)?"$
 	public static bool IsQuotedFloat(ReadOnlySpan<char> input) {
 		return input.Length > 2 && input[0] == '"' && input[^1] == '"' && IsFloat(input[1..^1]);
 	}
 
-	// ^(?!@).*[^\s=\{\}\[\]\"]+$
+	// ^(?!@)[^\s={}\[\]"]+$
 	public static bool IsString(ReadOnlySpan<char> input) {
-		return input.Length > 0 && input[0] != '@' && !input.Contains('\n') && !IsStringDelimiter(input[^1]);
+		if (input.IsEmpty || input[0] == '@') {
+			return false;
+		}
+		foreach (var c in input) {
+			if (IsStringDelimiter(c)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// ^"[^\n\"]+"$

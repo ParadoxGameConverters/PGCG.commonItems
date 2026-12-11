@@ -366,6 +366,9 @@ public class Parser {
 			return null;
 		}
 		var lexeme = GetNextLexeme(reader);
+		if (lexeme.Length == 0) {
+			return null;
+		}
 		// Manual checks instead of regex matching. Lexer-produced tokens can never contain
 		// whitespace, '=', '{', '}' or '"', so these are exact equivalents of
 		// CommonRegexes.Variable and CommonRegexes.InterpolatedExpression for such tokens.
@@ -485,9 +488,11 @@ public class Parser {
 			switch (inputChar) {
 				case '{':
 					++braceDepth;
+					tokensSoFar.Append(inputChar);
 					break;
 				case '}':
 					--braceDepth;
+					tokensSoFar.Append(inputChar);
 					break;
 				default:
 					if (!char.IsWhiteSpace(inputChar)) {

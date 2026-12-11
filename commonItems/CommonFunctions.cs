@@ -161,7 +161,7 @@ public static class CommonFunctions {
 
 		var normalizedLength = asciiPath.Length;
 		foreach (var c in asciiPath) {
-			if (c == '\t') {
+			if (c is '\t' or '\n' or '\r') {
 				normalizedLength--;
 			}
 		}
@@ -169,7 +169,7 @@ public static class CommonFunctions {
 		return string.Create(normalizedLength, asciiPath, static (destination, source) => {
 			var writeIndex = 0;
 			foreach (var c in source) {
-				if (c == '\t') {
+				if (c is '\t' or '\n' or '\r') {
 					continue;
 				}
 

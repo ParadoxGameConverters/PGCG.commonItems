@@ -155,6 +155,14 @@ public sealed class ParserHelperTests {
 	}
 
 	[Fact]
+	public void IgnoreItemIgnoresBracedItemWithLiteralQuote() {
+		// The brace and the closing parenthesis inside the literal must not affect the block.
+		var reader = new BufferedReader("= { text = R\"(raw { ) } brace)\" nested = { value = 1 } } More text");
+		ParserHelpers.IgnoreItem(reader);
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
 	public void IgnoreItemIgnoresBracedItemWithQuotedBracesRightAfterInterpolatedExpression() {
 		// The closing bracket ends the token too, so "}" right after @[X] is a quoted string of its own.
 		var reader = new BufferedReader("= { value = @[X]\"}\" nested = { value = 1 } } More text");

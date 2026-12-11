@@ -568,4 +568,59 @@ public sealed class DateTests {
 		Assert.Equal(1, date.Year); // slow path throws OverflowException, defaults to year 1
 		Assert.Contains("[WARN] Problem constructing date from string", output.ToString());
 	}
+
+	[Fact]
+	public void TrailingDotAfterDayIsIgnored() {
+		Assert.Equal("1450.10.7", new Date("1450.10.7.").ToString());
+	}
+
+	[Fact]
+	public void ElementsAfterDayAreIgnored() {
+		Assert.Equal("1450.10.7", new Date("1450.10.7.3").ToString());
+		Assert.Equal("1450.10.7", new Date("1450.10.7.3.2.").ToString());
+	}
+
+	[Fact]
+	public void EmptyMonthKeepsParsedYearAndLogsWarning() {
+		var output = new StringWriter();
+		Console.SetOut(output);
+
+		var date = new Date("1450..7");
+
+		Assert.Equal("1450.1.1", date.ToString());
+		Assert.Contains("[WARN] Problem constructing date from string \"1450..7\":", output.ToString());
+	}
+
+	[Fact]
+	public void DoubleTrailingDotCountsAsEmptyMonth() {
+		var output = new StringWriter();
+		Console.SetOut(output);
+
+		var date = new Date("1450..");
+
+		Assert.Equal("1450.1.1", date.ToString());
+		Assert.Contains("[WARN] Problem constructing date from string \"1450..\":", output.ToString());
+	}
+
+	[Fact]
+	public void LeadingWhitespaceInElementsIsSkipped() {
+		Assert.Equal("5.6.7", new Date(" 5. 6. 7").ToString());
+	}
+
+	[Fact]
+	public void LeadingPlusSignInElementsIsAccepted() {
+		Assert.Equal("5.6.7", new Date("+5.+6.+7").ToString());
+		Assert.Equal("5.1.1", new Date("+5").ToString());
+	}
+
+	[Fact]
+	public void OverflowingMonthKeepsParsedYearAndLogsWarning() {
+		var output = new StringWriter();
+		Console.SetOut(output);
+
+		var date = new Date("1450.99999999999.7");
+
+		Assert.Equal("1450.1.1", date.ToString());
+		Assert.Contains("[WARN] Problem constructing date from string \"1450.99999999999.7\":", output.ToString());
+	}
 }

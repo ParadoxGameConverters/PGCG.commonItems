@@ -23,6 +23,9 @@ public sealed class ParserRegexMatchingTests {
 			"\u0661\u0662", "1\u0663", "\u00BD", "\"1\"", "\"-1\"", "\"1.5\"", "\"1x5\"", "\"\"", "\"a\"", "\"a b\"", "\"a\"b", "\"a\"b\"",
 			"\"a\\\"b\"", "\"multi\nline\"", "\"a\u00A0b\"", "a\"", "@var", "@", "@[a+b]", "a@b", "R\"(raw)\"", "R\"(a \"b\")\"",
 			"x?y", "\"?\"", "\"{\"", "\"=\"", "[a]", "[]", "[@]", "@[]", "@@", "@[", "a]", "x[a]", "[a]x", "\u010Cevap\u010Di\u0107i", "a\u2028", "\"\u2028\"",
+			// Lexemes from the C++ tests added in commonItems#380.
+			"0", "123", "-123", "12.5", "\"42\"", "\"-42\"", "\"4 2\"", "x1", "1.25", "-1.25", "12x34", "1:2", "\"12x34\"", "\"-\"", "abc",
+			"word", "with_underscore", "a^b", "a?b", "a[b", "a]b", "\"quoted\"", "\"two words\"", "\"quoted { = } text\"", "\"x\"", "a b", "\u00E9t\u00E9",
 		};
 		var data = new TheoryData<string, string>();
 		foreach (var regex in regexes) {

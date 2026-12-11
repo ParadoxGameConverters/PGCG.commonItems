@@ -437,6 +437,15 @@ public sealed class ColorTests {
 	}
 
 	[Fact]
+	public void ColorCanBeInitializedFromMixedCaseHex() {
+		var reader = new BufferedReader("= hex { aB3cD9 }");
+		var color = new ColorFactory().GetColor(reader);
+		Assert.Equal(0xAB, color.R);
+		Assert.Equal(0x3C, color.G);
+		Assert.Equal(0xD9, color.B);
+	}
+
+	[Fact]
 	public void ColorInitializationThrowsOnInvalidHexDigit() {
 		var reader = new BufferedReader("= hex { FG0080 }");
 		Assert.Throws<FormatException>(() => new ColorFactory().GetColor(reader));

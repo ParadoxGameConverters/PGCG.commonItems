@@ -29,22 +29,26 @@ public readonly struct Date : IComparable<Date>, IEquatable<Date>, IPDXSerializa
 		var dateSpan = init.RemQuotes().AsSpan();
 		var parsedYear = (int)Year;
 		try {
-			if (TryParseDateFast(dateSpan, ref parsedYear, out var month, out var day, out var componentCount)) {
-				// The fast path assigns the year itself, so only month and day need a guard.
-				if (componentCount >= 2) {
-					Month = ClampMonth(month);
-				}
-				if (componentCount >= 3) {
-					Day = ClampDay(day);
-				}
+			var elementCount = CountDateElements(dateSpan);
+			if (elementCount == 0) {
+				Logger.Warn("Problem constructing date: at least a year should be provided!");
 			} else {
-				var componentIndex = 0;
-				var segmentStart = 0;
-				for (var i = 0; i <= dateSpan.Length && componentIndex < 3; ++i) {
-					if (i == dateSpan.Length || dateSpan[i] == '.') {
-						var segmentLength = i - segmentStart;
-						if (segmentLength > 0) {
-							var segment = dateSpan.Slice(segmentStart, segmentLength);
+				var elementsToRead = Math.Min(elementCount, MaxDateElements);
+				if (TryParseDateFast(dateSpan, elementsToRead, ref parsedYear, out var month, out var day)) {
+					// The fast path assigns the year itself, so only month and day need a guard.
+					if (elementsToRead >= 2) {
+						Month = ClampMonth(month);
+					}
+					if (elementsToRead >= 3) {
+						Day = ClampDay(day);
+					}
+				} else {
+					var componentIndex = 0;
+					var segmentStart = 0;
+					for (var i = 0; i <= dateSpan.Length && componentIndex < elementsToRead; ++i) {
+						if (i == dateSpan.Length || dateSpan[i] == '.') {
+							// Empty elements count, so a malformed date warns instead of shifting the following elements.
+							var segment = dateSpan.Slice(segmentStart, i - segmentStart);
 							switch (componentIndex) {
 								case 0:
 									parsedYear = int.Parse(segment);
@@ -57,12 +61,9 @@ public readonly struct Date : IComparable<Date>, IEquatable<Date>, IPDXSerializa
 									break;
 							}
 							++componentIndex;
+							segmentStart = i + 1;
 						}
-						segmentStart = i + 1;
 					}
-				}
-				if (componentIndex == 0) {
-					Logger.Warn("Problem constructing date: at least a year should be provided!");
 				}
 			}
 		} catch (Exception e) {
@@ -74,45 +75,62 @@ public readonly struct Date : IComparable<Date>, IEquatable<Date>, IPDXSerializa
 		Year = ConvertYear(parsedYear);
 	}
 
+	private const int MaxDateElements = 3;
+
+	// Number of dot separated elements, matching the C++ implementation: a trailing dot does not add an element.
+	private static int CountDateElements(ReadOnlySpan<char> dateSpan) {
+		if (dateSpan.IsEmpty) {
+			return 0;
+		}
+
+		var count = 1;
+		foreach (var c in dateSpan) {
+			if (c == '.') {
+				++count;
+			}
+		}
+		if (dateSpan[^1] == '.') {
+			--count;
+		}
+		return count;
+	}
+
 	// Fast path for the common "Y.M.D" date shapes: a single forward pass with manual
 	// digit accumulation. Returns false (and falls back to the int.Parse-based slow path)
-	// on any anomaly, preserving the exact original semantics including partial assignments.
-	private static bool TryParseDateFast(ReadOnlySpan<char> dateSpan, ref int parsedYear, out int month, out int day, out int componentCount) {
+	// on any anomaly, including empty or overflowing elements.
+	private static bool TryParseDateFast(ReadOnlySpan<char> dateSpan, int elementsToRead, ref int parsedYear, out int month, out int day) {
 		month = 1;
 		day = 1;
-		componentCount = 0;
-		var index = 0;
-		while (index <= dateSpan.Length && componentCount < 3) {
-			var segmentStart = index;
-			while (index < dateSpan.Length && dateSpan[index] != '.') {
-				++index;
+		var segmentStart = 0;
+		for (var elementIndex = 0; elementIndex < elementsToRead; ++elementIndex) {
+			var dotIndex = dateSpan[segmentStart..].IndexOf('.');
+			var elementEnd = dotIndex < 0 ? dateSpan.Length : segmentStart + dotIndex;
+			if (!TryParseIntSegment(dateSpan[segmentStart..elementEnd], out var value)) {
+				return false;
 			}
-			var segmentLength = index - segmentStart;
-			if (segmentLength > 0) {
-				if (!TryParseIntSegment(dateSpan.Slice(segmentStart, segmentLength), out var value)) {
-					return false;
-				}
-				switch (componentCount) {
-					case 0:
-						parsedYear = value;
-						break;
-					case 1:
-						month = value;
-						break;
-					default:
-						day = value;
-						break;
-				}
-				++componentCount;
+			switch (elementIndex) {
+				case 0:
+					parsedYear = value;
+					break;
+				case 1:
+					month = value;
+					break;
+				default:
+					day = value;
+					break;
 			}
-			++index; // skip the separator dot
+			segmentStart = elementEnd + 1;
 		}
-		return componentCount > 0;
+		return true;
 	}
 
 	// Mirrors int.Parse(segment) semantics for sign + digit-only segments.
 	private static bool TryParseIntSegment(ReadOnlySpan<char> segment, out int value) {
 		value = 0;
+		if (segment.IsEmpty) {
+			return false;
+		}
+
 		var index = 0;
 		var isNegative = false;
 		if (segment[0] is '-' or '+') {

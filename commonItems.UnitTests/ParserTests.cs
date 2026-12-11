@@ -287,6 +287,104 @@ public sealed class ParserTests {
 	}
 
 	[Fact]
+	public void LexerSkipsLoneHashThatEndsTheStream() {
+		var reader = new BufferedReader("value #");
+
+		Assert.Equal("value", Parser.GetNextTokenWithoutMatching(reader));
+		Assert.Null(Parser.GetNextTokenWithoutMatching(reader));
+		Assert.True(reader.EndOfStream);
+	}
+
+	[Fact]
+	public void LexerKeepsHashInsideQuotes() {
+		var reader = new BufferedReader("\"a # not a comment\" next");
+
+		Assert.Equal("\"a # not a comment\"", Parser.GetNextTokenWithoutMatching(reader));
+		Assert.Equal("next", Parser.GetNextTokenWithoutMatching(reader));
+	}
+
+	[Fact]
+	public void LexerSkipsCommentsWithWindowsLineEndings() {
+		var reader = new BufferedReader("first # a comment\r\nsecond # another one\r\n\r\nthird");
+
+		Assert.Equal("first", Parser.GetNextTokenWithoutMatching(reader));
+		Assert.Equal("second", Parser.GetNextTokenWithoutMatching(reader));
+		Assert.Equal("third", Parser.GetNextTokenWithoutMatching(reader));
+	}
+
+	[Fact]
+	public void LexerSkipsCommentsWithNonAsciiBytes() {
+		// .NET strings are UTF-16, so the C++ test's invalid UTF-8 bytes become their code point equivalents.
+		var reader = new BufferedReader("first # \u010D \u00FF \u0080\nsecond");
+
+		Assert.Equal("first", Parser.GetNextTokenWithoutMatching(reader));
+		Assert.Equal("second", Parser.GetNextTokenWithoutMatching(reader));
+	}
+
+	private sealed class CommentsTest : Parser {
+		public readonly Dictionary<string, string> Values = new();
+
+		public CommentsTest(BufferedReader reader) {
+			RegisterRegex(CommonRegexes.Catchall, (r, keyword) => {
+				if (keyword == "fourth") {
+					foreach (var value in r.GetStrings()) {
+						Values[keyword] = Values.GetValueOrDefault(keyword, string.Empty) + value + ";";
+					}
+				} else {
+					Values[keyword] = r.GetString();
+				}
+			});
+			ParseStream(reader);
+		}
+	}
+
+	[Fact]
+	public void CommentsAfterValuesAreSkipped() {
+		var reader = new BufferedReader(
+			"first = value # a comment with { a brace\n" +
+			"second = \"quoted # not a comment\" # a comment with } a brace\n" +
+			"third = # a comment between the equals and the value\n" +
+			"\tvalue3\n" +
+			"fourth = { # a comment after the opening brace\n" +
+			"\tvalue4 # a comment after a block member\n" +
+			"} # a comment after the closing brace\n" +
+			"#"
+		);
+
+		var test = new CommentsTest(reader);
+
+		Assert.Equal("value", test.Values["first"]);
+		Assert.Equal("quoted # not a comment", test.Values["second"]);
+		Assert.Equal("value3", test.Values["third"]);
+		Assert.Equal("value4;", test.Values["fourth"]);
+	}
+
+	[Fact]
+	public void LexerReturnsTokensLongerThanTheStreamBuffer() {
+		var longToken = new string('x', 5000);
+		var reader = new BufferedReader(longToken);
+
+		Assert.Equal(longToken, Parser.GetNextTokenWithoutMatching(reader));
+	}
+
+	[Fact]
+	public void LexerSkipsCommentsLongerThanTheStreamBuffer() {
+		var reader = new BufferedReader("first # " + new string('c', 4000) + "\nsecond");
+
+		Assert.Equal("first", Parser.GetNextTokenWithoutMatching(reader));
+		Assert.Equal("second", Parser.GetNextTokenWithoutMatching(reader));
+	}
+
+	[Fact]
+	public void LexerReportsEndOfStreamAfterTheLastToken() {
+		var reader = new BufferedReader("token");
+
+		Assert.Equal("token", Parser.GetNextTokenWithoutMatching(reader));
+		Assert.True(reader.EndOfStream);
+		Assert.Null(Parser.GetNextTokenWithoutMatching(reader));
+	}
+
+	[Fact]
 	public void NewLineEndsLexeme() {
 		var reader = new BufferedReader("lexeme\nlexeme2");
 		var lexeme = Parser.GetNextLexeme(reader);
@@ -381,6 +479,19 @@ public sealed class ParserTests {
 		Assert.Equal("key", test.key);
 		Assert.Equal("value", test.value);
 		Assert.Null(test.broken);
+	}
+
+	[Fact]
+	public void BrokenTokenWarningStopsAtTheEndOfAnUnclosedBlock() {
+		// A truncated file can leave the block open until the end of the stream.
+		var bufferedReader = new BufferedReader("key = { a = b = { c");
+		var output = new StringWriter();
+		Console.SetOut(output);
+
+		new Parser().ParseStream(bufferedReader);
+
+		Assert.Contains("[WARN] Broken token syntax at =b={c", output.ToString());
+		Assert.True(bufferedReader.EndOfStream);
 	}
 
 	private sealed class TestCountry(bool implicitVariableHandling = true) : Parser(implicitVariableHandling) {
