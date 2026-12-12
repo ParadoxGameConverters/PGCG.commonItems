@@ -109,31 +109,13 @@ public readonly struct GameVersion : IEquatable<GameVersion> {
 	public static bool operator >=(GameVersion lhs, GameVersion rhs) => CompareParts(lhs, rhs) >= 0;
 	public static bool operator <=(GameVersion lhs, GameVersion rhs) => CompareParts(lhs, rhs) <= 0;
 
+	// Missing parts are printed as zeroes, so the result always has all four parts.
 	public override string ToString() {
-		var sb = new StringBuilder();
-		if (FirstPart is not null) {
-			sb.Append(FirstPart.Value);
-			sb.Append('.');
-		} else {
-			sb.Append("0.");
-		}
-		if (SecondPart is not null) {
-			sb.Append(SecondPart.Value);
-			sb.Append('.');
-		} else {
-			sb.Append("0.");
-		}
-		if (ThirdPart is not null) {
-			sb.Append(ThirdPart.Value);
-			sb.Append('.');
-		} else {
-			sb.Append("0.");
-		}
-		if (FourthPart is not null) {
-			sb.Append(FourthPart.Value);
-		} else {
-			sb.Append('0');
-		}
+		var sb = new StringBuilder(16);
+		sb.Append(FirstPart ?? 0).Append('.')
+			.Append(SecondPart ?? 0).Append('.')
+			.Append(ThirdPart ?? 0).Append('.')
+			.Append(FourthPart ?? 0);
 		return sb.ToString();
 	}
 
