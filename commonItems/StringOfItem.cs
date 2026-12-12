@@ -37,46 +37,89 @@ public sealed class StringOfItem : IPDXSerializable {
 	private static readonly SearchValues<char> BracedContentStops = SearchValues.Create("\"\\{}");
 
 	private static void AppendBracedContent(BufferedReader reader, StringBuilder sb) {
-		bool inQuotes = false;
-		int braceDepth = 1;
-		int backslashRun = 0; // consecutive backslashes immediately before the current character
+		var state = new BracedContentState();
 		while (!reader.EndOfStream) {
 			// Copy straight from the reader's buffer up to the next character that matters here.
-			var buffered = reader.GetBufferedChars();
-			if (!buffered.IsEmpty) {
-				var runLength = buffered.IndexOfAny(BracedContentStops);
-				if (runLength < 0) {
-					runLength = buffered.Length;
-				}
-				if (runLength > 0) {
-					sb.Append(buffered[..runLength]);
-					backslashRun = 0;
-					reader.Consume(runLength);
-					continue;
-				}
+			if (TryCopyPlainRun(reader, sb)) {
+				state.OnCopiedPlainRun();
+				continue;
 			}
 
 			char inputChar = (char)reader.Read();
 			sb.Append(inputChar);
+			if (state.Observe(inputChar)) {
+				return;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Copies the buffered run of characters that cannot affect quoting or brace depth.
+	/// Returns false when the next character has to be inspected one by one.
+	/// </summary>
+	private static bool TryCopyPlainRun(BufferedReader reader, StringBuilder sb) {
+		var buffered = reader.GetBufferedChars();
+		if (buffered.IsEmpty) {
+			return false;
+		}
+
+		var stopIndex = buffered.IndexOfAny(BracedContentStops);
+		var runLength = stopIndex < 0 ? buffered.Length : stopIndex;
+		if (runLength == 0) {
+			return false;
+		}
+
+		sb.Append(buffered[..runLength]);
+		reader.Consume(runLength);
+		return true;
+	}
+
+	/// <summary>Tracks quoting and nesting while the content of a braced item is copied.</summary>
+	private struct BracedContentState {
+		private bool inQuotes;
+		private int braceDepth = 1;
+		private int backslashRun; // consecutive backslashes immediately before the current character
+
+		public BracedContentState() { }
+
+		/// <summary>
+		/// Plain runs never end with a backslash, so they break any run of backslashes.
+		/// </summary>
+		public void OnCopiedPlainRun() {
+			backslashRun = 0;
+		}
+
+		/// <summary>
+		/// Records one character, returning true once the closing brace of the item is consumed.
+		/// </summary>
+		public bool Observe(char inputChar) {
+			if (inputChar == '\\') {
+				++backslashRun;
+				return false;
+			}
+
+			bool isEscaped = backslashRun % 2 == 1; // odd number of backslashes means the character is escaped
+			backslashRun = 0;
 
 			if (inputChar == '"') {
-				if (backslashRun % 2 == 0) { // even number of backslashes means quote is not escaped
+				if (!isEscaped) {
 					inQuotes = !inQuotes;
 				}
-				backslashRun = 0;
-			} else if (inputChar == '\\') {
-				++backslashRun;
-			} else {
-				backslashRun = 0;
+				return false;
 			}
-			if (inputChar == '{' && !inQuotes) {
+			if (inQuotes) {
+				return false;
+			}
+			if (inputChar == '{') {
 				++braceDepth;
-			} else if (inputChar == '}' && !inQuotes) {
-				--braceDepth;
-				if (braceDepth == 0) {
-					return;
-				}
+				return false;
 			}
+			if (inputChar != '}') {
+				return false;
+			}
+
+			--braceDepth;
+			return braceDepth == 0;
 		}
 	}
 
