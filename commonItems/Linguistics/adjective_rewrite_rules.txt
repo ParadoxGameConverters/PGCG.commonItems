@@ -56,3 +56,80 @@
 
 {"*eón", "*eon"}, // León
 {"* B", "*"}, // Baggabag B
+
+// Greek qualifier forms, mirroring the Latin -ica rewrites above
+{"* Pontike", "Pontic *"}, // Antiocheia Pontike
+{"* Taurike", "Tauric *"}, // Neapolis Taurike
+{"* Kyrenaike", "Cyrenaic *"}, // Apollonia Kyrenaike
+{"* Arabike", "Arabic *"}, // Antiocheia Arabike
+{"* Indike", "Indic *"}, // Nikaia Indike
+{"* Persike", "Persian *"}, // Kyropolis Persike
+{"* Skythike", "Scythian *"}, // Beroe Skythike
+{"* Phoenike", "Phoenician *"}, // Laodikeia Phoenike
+{"* Sintike", "Sintic *"}, // Herakleia Sintike
+{"* Sintica", "Sintic *"}, // Heraclea Sintica
+{"* Baetica", "Baetic *"}, // Mariana Baetica
+{"* Thrake", "Thracian *"}, // Neapolis Thrake
+{"* Euboike", "Euboean *"}, // Oichalia Euboike
+
+// Settlement prefixes are dropped; the adjective is derived from the remaining name
+{"Ad Fines *", "*"}, // Ad Fines Germaniae
+{"Ad *", "*"}, // Ad Pontem, Ad Decimum
+{"Aquae *", "*"}, // Aquae Sextiae
+{"Portus *", "*"}, // Portus Liquentiae
+{"Forum *", "*"}, // Forum Iulii
+{"Vicus *", "*"}, // Vicus Augusti
+{"Castra *", "*"}, // Castra Vetera
+{"Castellum *", "*"}, // Castellum Meidunium
+{"Confluentia ad *", "*"}, // Confluentia ad Latobicos
+{"Confluentia *", "*"}, // Confluentia Malvensis
+{"Desert of *", "*"}, // Desert of Aswan
+
+// City-name prefixes are dropped when a qualifier follows; the adjective is derived from the qualifier
+{"Alexandria ad *", "*"}, // Alexandria ad Indum
+{"Antiochia ad *", "*"}, // Antiochia ad Maeandrum
+{"Apamea ad *", "*"}, // Apamea ad Euphratem
+{"Laodicea ad *", "*"}, // Laodicea ad Lycum
+{"Seleucia ad *", "*"}, // Seleucia ad Tigridem
+{"Alexandreia en *", "*"}, // Alexandreia en Indos
+{"Alexandreia kat *", "*"}, // Alexandreia kat Isson
+{"Alexandreia *", "*"}, // Alexandreia Bactriane
+{"Alexandria *", "*"}, // Alexandria Bactriana
+{"Antiocheia *", "*"}, // Antiocheia Chrysaorikos
+{"Antiochia *", "*"}, // Antiochia Pisidum
+{"Apameia *", "*"}, // Apameia Raphane
+{"Apamea *", "*"}, // Apamea Ragiana
+{"Apollonia *", "*"}, // Apollonia Rhyndakos
+{"Herakleia *", "*"}, // Herakleia Trachinia
+{"Heraclea *", "*"}, // Heraclea Trachinum
+{"Laodicea *", "*"}, // Laodicea Combusta
+{"Laodikeia *", "*"}, // Laodikeia Medias
+{"Neapolis *", "*"}, // Neapolis Sardoa
+{"Ptolemais *", "*"}, // Ptolemais Theron
+{"Seleukeia *", "*"}, // Seleukeia Kalykadnos
+{"Seleucia *", "*"}, // Seleucia ad Tigridem is handled above
+{"Diospolis *", "*"}, // Diospolis Parva
+{"Apollinopolis *", "*"}, // Apollinopolis Parva
+{"Hermopolis *", "*"}, // Hermopolis Parva
+
+// Generic geography words are dropped; the adjective is derived from the remaining name
+{"Mons Alpinus", "Alps"}, // Mons Alpinus -> Alpine, via Alps
+{"* Mons Volcano", "*"}, // Argaeus Mons Volcano
+{"* Mons", "*"}, // Abnoba Mons
+{"Mons *", "*"}, // Mons Seleucus
+{"* Limen", "*"}, // Kalos Limen
+{"* Volcano", "*"}, // Vesuvius Volcano
+{"* Desert", "*"}, // Arabian Desert
+{"* Pass", "*"}, // Banihal Pass
+{"* Highland", "*"}, // Bactrian Highland
+{"* Mountains", "*"}, // Dalmatian Mountains
+{"* Kome", "*"}, // Leuke Kome
+{"* tepe", "*"}, // Arziyayad tepe
+{"* Dzong", "*"}, // Tachok Dzong
+{"* Gates", "*"}, // Cilician Gates
+{"* Akron", "*"}, // Epidion Akron
+{"* Promontorium", "*"}, // Callias Promontorium
+{"Mare *", "*"}, // Mare Internum
+{"Sinus *", "*"}, // Sinus Persicus
+{"Fretum *", "*"}, // Fretum Gaditanum
+{"Oceanus *", "*"}, // Oceanus Atlanticus

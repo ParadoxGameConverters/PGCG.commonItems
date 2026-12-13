@@ -257,7 +257,7 @@
 {"*São Paulo", "*Paulistano"}, // São Paulo
 {"*Şanlıurfa", "*Urfanian"}, // Şanlıurfa
 {"*Lake City", "*Lake"}, // Salt Lake City
-{"Ad Pontem", "Pontan"},
+{"Pontem", "Pontan"}, // via Ad Pontem, with Ad dropped by rewrite
 {"* Republic", "*"}, // Dominican Republic
 {"*kshadweep", "*ccadivian"}, // Lakshadweep
 {"*ford Roxo", "*forroxense"}, // Belford Roxo
@@ -516,6 +516,26 @@
 {"*[c] City", "*[c]ite"}, // Carson City
 {"*[v] City", "*ite"}, // Oklahoma City
 
+// Imperator province name exceptions
+{"Aragon", "Aragonese"},
+{"Athenae", "Athenian"},
+{"Byzantion", "Byzantine"},
+{"Carthago", "Carthaginian"},
+{"Carthago Nova", "New Carthaginian"},
+{"Corcyra", "Corcyrean"},
+{"Damascus", "Damascene"},
+{"Emporion", "Emporitan"},
+{"Hispalis", "Hispalensian"},
+{"Incheon", "Incheonese"},
+{"Karachi", "Karachiite"},
+{"Leon", "Leonese"},
+{"Massalia", "Massaliot"},
+{"Picenum", "Picene"},
+{"Sabinum", "Sabine"},
+{"Samnium", "Samnite"},
+{"Tarraco", "Tarraconensian"},
+{"Thebai", "Theban"},
+
 // 5 characters
 {"* Kong", "*kongese"}, // Hong Kong
 {"* Paul", "* Paulite"}, // Saint Paul
@@ -535,6 +555,7 @@
 {"*eland", "*elandic"}, // Iceland
 {"*enice", "*enetian"}, // Venice
 {"*iacán", "*ichi"}, // Culiacán
+{"*ianum", "*ian"}, // Bovianum
 {"*idale", "*idilian"}, // Armidale
 {"*istan", "*"}, // Tajikistan
 {"*geles", "*gelino"}, // Angeles
@@ -635,6 +656,13 @@
 {"Yukon", "Yukoners"},
 {"Åland", "Åland Island"},
 {"Aland", "Åland Island"},
+{"Gades", "Gaditan"},
+{"Lesos", "Lesbian"},
+{"Meroe", "Meroitic"},
+{"Petra", "Petrean"},
+{"Tibur", "Tiburtine"},
+{"Tyrus", "Tyrian"},
+{"Utica", "Utican"},
 {"*[c]ilia", "*[c]iliense"}, // Brasilia
 {"*[c]land", "*[c]lish"}, // England
 {"*[v]land", "*[v]lish"}, // Poland
@@ -717,6 +745,9 @@
 {"*hang", "*hang"}, // Pohang
 {"*hria", "*hriasian"}, // Thria
 {"*iana", "*ian"}, // Bactriana
+{"*iane", "*ian"}, // Bactriane
+{"*iani", "*ian"}, // Corneliani
+{"*icus", "*ic"}, // Atlanticus
 {"*ifax", "*igonian"}, // Halifax
 {"*irns", "*irnsite"}, // Cairns
 {"*irus", "*irote"}, // Epirus
@@ -745,10 +776,11 @@
 {"*nang", "*nangite"}, // Penang
 {"*nati", "*natian"}, // Cincinnati
 {"*ncie", "*nsonian"}, // Muncie
+{"*ieia", "*ian"}, // Tamieia
 {"*neia", "*nean"}, // Mantineia
 {"*nich", "*nchner"}, // Munich
 {"*nisa", "*nisanian"}, // Manisa
-{"*nium", "*nite"}, // Samnium
+{"*nium", "*nian"}, // Lavinium, generic; Samnium is an exception below
 {"*ngal", "*ngali"}, // West Bengal
 {"*nsck", "*nsck"},
 {"*ntum", "*ntine"}, // Tarentum
@@ -825,6 +857,7 @@
 {"Para", "Paraense"},
 {"Pavo", "Pavonid"},
 {"Rus'", "Ruthenian"},
+{"Sais", "Saitian"},
 {"Sulu", "Suluan"},
 {"Togo", "Togolese"},
 {"Utah", "Utahn"},
@@ -860,11 +893,11 @@
 {"*cah", "*cahan"}, // Paducah
 {"*car", "*can"}, // Madagascar
 {"*cau", "*canese"}, // Macau
-{"*chi", "*chiite"}, // Karachi
+{"*chi", "*chian"}, // Mochi, generic; Karachi is an exception below
 {"*cho", "*choan"}, // Jericho
 {"*cio", "*cian"}, // Laugaricio
 {"*cow", "*covian"}, // Cracow
-{"*cus", "*cene"}, // Damascus
+{"*cus", "*cian"}, // Seleucus, generic; Damascus is an exception below
 {"*dağ", "*danian"}, // Tekirdağ
 {"*dai", "*dan"}, // Oiniadai
 {"*dam", "*dammer"}, // Amsterdam
@@ -901,6 +934,7 @@
 {"*har", "*hari"}, // Bihar
 {"*hof", "*hofer"}, // Bloemhof
 {"*iam", "*iamese"}, // Siam
+{"*ian", "*ian"},
 {"*ica", "*ican"}, // Corsica
 {"*ice", "*icean"}, // Nice
 {"*ier", "*ieran"}, // Napier
@@ -942,6 +976,7 @@
 {"*mon", "*monian"}, // Lakedaemon
 {"*mor", "*morese"}, // Timor
 {"*mot", "*motter"}, // Wilmot
+{"*iae", "*ian"}, // Aeliae
 {"*nae", "*naean"}, // Mycenae
 {"*nah", "*nian"}, // Savannah
 {"*nce", "*ntine"}, // Florence
@@ -952,7 +987,7 @@
 {"*ngo", "*ngolese"}, // Congo
 {"*nho", "*nhense"}, // Muzambinho
 {"*nto", "*ntine"}, // Sorrento
-{"*num", "*ne"}, // Sabinum
+{"*num", "*nian"}, // Altinum, generic; Sabinum and Picenum are exceptions below
 {"*nya", "*nyanite"}, // Konya
 {"*oke", "*oker"}, // Roanoke
 {"*omo", "*omo"},
@@ -1037,6 +1072,8 @@
 {"*[v]ch", "*[v]chite"}, // Schech
 {"*[v]um", "*[v]an"}, // Belgium
 {"*[c]um", "*[c]ian"}, // Pergamum
+{"Cos", "Coan"},
+{"Kos", "Coan"},
 
 // 2 characters
 {"*ab", "*abite"}, // Achtab (rule made up)
@@ -1081,6 +1118,8 @@
 {"*gk", "*gkan"},
 {"*go", "*goan"}, // Chicago
 {"*if", "*ifi"},
+{"*ie", "*ian"}, // Duretie
+{"*ii", "*ian"}, // Pompeii
 {"*ij", "*ijan"}, // Lahij, rule made up
 {"*in", "*inese"}, // Benin
 {"*im", "*imite"},
@@ -1122,7 +1161,7 @@
 {"*oe", "*oese"}, // Faroe
 {"*oh", "*ohan"},
 {"*om", "*omian"},
-{"*on", "*onese"}, // Gabon
+{"*on", "*onian"}, // Colophon, generic; Gabon is handled by *bon above
 {"*oo", "*ooan"}, // Kalamazoo
 {"*op", "*opian"}, // Konotop
 {"*os", "*ian"}, // Thasos
@@ -1133,7 +1172,7 @@
 {"*ph", "*phite"}, // Guelph
 {"*po", "*pine"}, // Aleppo
 {"*pp", "*ppite"}, // Kingisepp
-{"*ra", "*rean"}, // Corcyra
+{"*ra", "*ran"}, // Ancyra, generic; Corcyra is an exception below
 {"*re", "*rean"}, // Singapore
 {"*rh", "*rhi"}, // Chandigarh
 {"*rk", "*rk"}, // Cork
