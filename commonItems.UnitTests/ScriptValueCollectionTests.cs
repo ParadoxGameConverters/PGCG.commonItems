@@ -8,6 +8,7 @@ using Xunit;
 
 namespace commonItems.UnitTests;
 
+[Collection("Sequential")]
 public sealed class ScriptValueCollectionTests {
 	private const string GameRoot = "TestFiles/CK3/game";
 	private static readonly List<Mod> Mods = [new("Cool Mod", "TestFiles/mod/themod")];

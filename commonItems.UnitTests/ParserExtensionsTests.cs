@@ -6,6 +6,7 @@ using Xunit;
 
 namespace commonItems.UnitTests;
 
+[Collection("Sequential")]
 public sealed class ParserExtensionsTests {
 	[Fact]
 	public void UnregisteredItemsCanBeStoredInASet() {
