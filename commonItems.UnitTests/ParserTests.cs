@@ -422,6 +422,14 @@ public sealed class ParserTests {
 	}
 
 	[Fact]
+	public void LoneQuestionMarkIsALexeme() {
+		var reader = new BufferedReader("? lexeme");
+
+		Assert.Equal("?", Parser.GetNextLexeme(reader));
+		Assert.Equal("lexeme", Parser.GetNextLexeme(reader));
+	}
+
+	[Fact]
 	public void FileNotFoundIsLogged() {
 		var output = new StringWriter();
 		Console.SetOut(output);
@@ -663,5 +671,24 @@ public sealed class ParserTests {
 		foreach (var unexpectedFile in unexpectedFiles) {
 			Assert.DoesNotContain(unexpectedFile, outputStr);
 		}
+	}
+
+	[Fact]
+	public void ParseGameFolderLogsFilePathsWhenRequested() {
+		const string gameRoot = "TestFiles/CK3/game";
+		var modFS = new ModFilesystem(gameRoot, new List<Mod>());
+
+		var output = new StringWriter();
+		var originalOut = Console.Out;
+		Console.SetOut(output);
+
+		try {
+			var parser = new Parser();
+			parser.ParseGameFolder("common/governments", modFS, "txt", recursive: false, logFilePaths: true);
+		} finally {
+			Console.SetOut(originalOut);
+		}
+
+		Assert.Contains("Parsing file: TestFiles/CK3/game/common/governments/vanilla_governments.txt", output.ToString());
 	}
 }

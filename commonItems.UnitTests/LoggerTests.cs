@@ -141,4 +141,36 @@ public sealed class LoggerTests {
 		Assert.Contains("[PROGRESS] 6", outStr);
 		Assert.Contains("[ALERT] 7", outStr);
 	}
+
+	[Fact]
+	public void MessagesCanBeLoggedToFile() {
+		const string logFilePath = "log.txt";
+		if (File.Exists(logFilePath)) {
+			File.Delete(logFilePath);
+		}
+
+		var originalOut = Console.Out;
+		try {
+			var consoleOutput = new StringWriter();
+			Console.SetOut(consoleOutput);
+			Logger.Configure(logToConsole: false, logToFile: true);
+			try {
+				Logger.Info("File logged message");
+			} finally {
+				Console.SetOut(originalOut);
+				Logger.Configure(); // closes the file and restores console logging
+			}
+
+			Assert.True(File.Exists(logFilePath));
+			Assert.Contains("[INFO] File logged message", File.ReadAllText(logFilePath));
+			// Console logging was off while the file appender was configured.
+			Assert.DoesNotContain("File logged message", consoleOutput.ToString());
+		} finally {
+			Console.SetOut(originalOut);
+			Logger.Configure();
+			if (File.Exists(logFilePath)) {
+				File.Delete(logFilePath);
+			}
+		}
+	}
 }

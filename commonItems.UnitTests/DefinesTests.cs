@@ -16,4 +16,13 @@ public class DefinesTests {
 		Assert.Equal("\"event:/SFX/UI/Actions/sfx_ui_action_sacrifice\"", defines.GetValue("NTest", "RELIGION_SACRIFICE"));
 		Assert.Equal("\"snapshot:/States/MainMenu\"", defines.GetValue("NTest", "FRONTEND_HANDLER_SNAPSHOT"));
 	}
+
+	[Fact]
+	public void MissingCategoryOrKeyReturnsNull() {
+		var defines = new Defines();
+		defines.LoadDefines(modFS);
+
+		Assert.Null(defines.GetValue("NMissingCategory", "TEMPERAMENT_THRESHOLD_LOW"));
+		Assert.Null(defines.GetValue("NDomicile", "MISSING_KEY"));
+	}
 }

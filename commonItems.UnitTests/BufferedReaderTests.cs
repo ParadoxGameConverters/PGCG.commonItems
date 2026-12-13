@@ -208,4 +208,74 @@ public sealed class BufferedReaderTests {
 
 		Assert.False(stream.CanRead);
 	}
+
+	[Fact]
+	public void ReadOfZeroCharactersReturnsEmptyString() {
+		var reader = new BufferedReader("abc");
+
+		Assert.Equal(string.Empty, reader.Read(0));
+		Assert.Equal("abc", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void ReadReturnsPushedBackCharactersBeforeTheStream() {
+		var reader = new BufferedReader("abc");
+		Assert.Equal('a', (char)reader.Read()); // pulls the text into the internal buffer
+		reader.PushBack('a');
+		reader.PushBack('x');
+
+		Assert.Equal("xabc", reader.Read(5));
+		Assert.Equal(string.Empty, reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void ReadLineHandlesCarriageReturnAtTheEndOfTheStream() {
+		var reader = new BufferedReader("ab\r");
+		Assert.Equal('a', (char)reader.Read()); // pulls the text into the internal buffer
+
+		Assert.Equal("b", reader.ReadLine());
+		Assert.Null(reader.ReadLine());
+	}
+
+	[Fact]
+	public void SkipRestOfLineHandlesPushedBackCharacters() {
+		var reader = new BufferedReader("abc\ndef");
+		reader.PushBack('x'); // not a newline, so the buffer's line is still skipped
+		reader.SkipRestOfLine();
+		Assert.Equal("def", reader.ReadToEnd());
+
+		var newlineReader = new BufferedReader("abc\ndef");
+		newlineReader.PushBack('\n'); // a newline ends the skipped line right away
+		newlineReader.SkipRestOfLine();
+		Assert.Equal("abc\ndef", newlineReader.ReadToEnd());
+	}
+
+	[Fact]
+	public void SkipConsumesPushedBackCharactersFirst() {
+		var reader = new BufferedReader("abc");
+		reader.PushBack('x');
+		reader.PushBack('y');
+
+		reader.Skip(2);
+
+		Assert.Equal("abc", reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void SkipBeyondTheEndOfTheStreamStopsAtTheEnd() {
+		var reader = new BufferedReader("ab");
+
+		reader.Skip(10);
+
+		Assert.True(reader.EndOfStream);
+		Assert.Equal(string.Empty, reader.ReadToEnd());
+	}
+
+	[Fact]
+	public void EvaluateExpressionWithoutBracketsResolvesTheVariable() {
+		var reader = new BufferedReader();
+		reader.Variables.Add("a", 3);
+
+		Assert.Equal(3, reader.EvaluateExpression("@a"));
+	}
 }

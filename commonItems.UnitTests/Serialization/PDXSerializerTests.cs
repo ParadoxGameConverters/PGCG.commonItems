@@ -3,8 +3,10 @@ using commonItems.Colors;
 using commonItems.Serialization;
 using commonItems.SourceGenerators;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.Serialization;
 using Xunit;
 // ReSharper disable InconsistentNaming
 
@@ -208,5 +210,40 @@ public sealed partial class PDXSerializerTests {
 
 		Assert.Equal("unquoted", PDXSerializer.Serialize(unquotedString));
 		Assert.Equal("\"quoted\"", PDXSerializer.Serialize(quotedString));
+	}
+
+	[Fact]
+	public void UnsupportedObjectsCauseSerializationException() {
+		var exception = Assert.Throws<SerializationException>(() => PDXSerializer.Serialize(new object()));
+
+		Assert.Equal("Objects of type System.Object are not yet supported by PDXSerializer!", exception.Message);
+	}
+
+	[Fact]
+	public void DictionaryEntriesWithNullValuesAreSkipped() {
+		var dict = new Dictionary<string, string?> {
+			{ "first", "value" },
+			{ "second", null },
+		};
+
+		var serialized = PDXSerializer.Serialize(dict, indent: string.Empty);
+
+		Assert.Equal("{" + Environment.NewLine +
+		             "\tfirst = value" + Environment.NewLine +
+		             "}", serialized);
+	}
+
+	[Fact]
+	public void DictionaryEntryIsSerializedWithoutBraces() {
+		var entry = new DictionaryEntry("key", "value");
+
+		Assert.Equal("key = value", PDXSerializer.Serialize(entry));
+	}
+
+	[Fact]
+	public void DictionaryEntryWithNullValueIsNotSerialized() {
+		var entry = new DictionaryEntry("key", null);
+
+		Assert.Equal(string.Empty, PDXSerializer.Serialize(entry));
 	}
 }

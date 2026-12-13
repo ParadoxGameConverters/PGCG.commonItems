@@ -119,6 +119,15 @@ public sealed class ParserHelperTests {
 	}
 
 	[Fact]
+	public void IgnoreItemTreatsBracketOutsideInterpolationAsOrdinaryText() {
+		var reader = new BufferedReader("= { a[b } More text");
+
+		ParserHelpers.IgnoreItem(reader);
+
+		Assert.Equal(" More text", reader.ReadToEnd());
+	}
+
+	[Fact]
 	public void IgnoreItemIgnoresUnclosedQuoteInTheEnd() {
 		var reader = new BufferedReader("= { a = \"no closing quote }");
 		ParserHelpers.IgnoreItem(reader);
@@ -425,6 +434,27 @@ public sealed class ParserHelperTests {
 	}
 
 	[Fact]
+	public void GetDoubleWithScriptValuesLogsAndReturnsZeroForUnknownValue() {
+		var output = new StringWriter();
+		var originalOut = Console.Out;
+		Console.SetOut(output);
+
+		var scriptValues = new ScriptValueCollection();
+		scriptValues.LoadScriptValues(modFS, new Defines());
+		var reader = new BufferedReader(" = not_a_script_value");
+
+		double theDouble;
+		try {
+			theDouble = reader.GetDouble(scriptValues);
+		} finally {
+			Console.SetOut(originalOut);
+		}
+
+		Assert.Contains("[WARN] Could not convert string not_a_script_value to double!", output.ToString());
+		Assert.Equal(0, theDouble);
+	}
+
+	[Fact]
 	public void GetFloatGetsFloatAfterEquals() {
 		var reader = new BufferedReader(" = 1.25");
 		Assert.Equal(1.25f, reader.GetFloat());
@@ -461,6 +491,42 @@ public sealed class ParserHelperTests {
 		scriptValues.LoadScriptValues(modFS, new Defines());
 		var reader = new BufferedReader(" = mod_value");
 		Assert.Equal(3.2f, reader.GetFloat(scriptValues));
+	}
+
+	[Fact]
+	public void GetFloatWithScriptValuesLogsAndReturnsZeroForUnknownValue() {
+		var output = new StringWriter();
+		var originalOut = Console.Out;
+		Console.SetOut(output);
+
+		var scriptValues = new ScriptValueCollection();
+		scriptValues.LoadScriptValues(modFS, new Defines());
+		var reader = new BufferedReader(" = not_a_script_value");
+
+		float theFloat;
+		try {
+			theFloat = reader.GetFloat(scriptValues);
+		} finally {
+			Console.SetOut(originalOut);
+		}
+
+		Assert.Contains("[WARN] Could not convert string not_a_script_value to float!", output.ToString());
+		Assert.Equal(0, theFloat);
+	}
+
+	[Fact]
+	public void GetFloatsAddsFloatsFromExpressions() {
+		var reader = new BufferedReader("= @[variable - 2]");
+		reader.Variables.Add("variable", 42.5);
+
+		Assert.Equal(new[] { 40.5f }, reader.GetFloats());
+	}
+
+	[Fact]
+	public void GetStringReturnsEmptyStringForUndefinedVariable() {
+		var reader = new BufferedReader(" = @missing_variable");
+
+		Assert.Equal(string.Empty, reader.GetString());
 	}
 
 	[Fact]
