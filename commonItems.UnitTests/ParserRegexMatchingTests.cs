@@ -26,6 +26,8 @@ public sealed class ParserRegexMatchingTests {
 			// Lexemes from the C++ tests added in commonItems#380.
 			"0", "123", "-123", "12.5", "\"42\"", "\"-42\"", "\"4 2\"", "x1", "1.25", "-1.25", "12x34", "1:2", "\"12x34\"", "\"-\"", "abc",
 			"word", "with_underscore", "a^b", "a?b", "a[b", "a]b", "\"quoted\"", "\"two words\"", "\"quoted { = } text\"", "\"x\"", "a b", "\u00E9t\u00E9",
+			// Quoted strings with escaped quotes, as produced by the lexer.
+			"\"a\\\\\"", "\"a\\\"", "\"C:\\path\"", "\"C:\\path\\\"", "\"More \\\"This is you\\\" Flavor\"",
 		};
 		var data = new TheoryData<string, string>();
 		foreach (var regex in regexes) {
@@ -167,6 +169,24 @@ public sealed class ParserRegexMatchingTests {
 	public void InterpolatedExpressionMatcherMatchesRegexEngineExactly(string input, bool expected) {
 		Assert.Equal(expected, CommonRegexes.InterpolatedExpression.Match(input).Success && CommonRegexes.InterpolatedExpression.Match(input).Length == input.Length);
 		Assert.Equal(expected, CommonRegexMatchers.IsInterpolatedExpression(input));
+	}
+
+	[Theory]
+	[InlineData("\"a\"", true)]
+	[InlineData("\"a b\"", true)]
+	[InlineData("\"a\\\\\"", true)]
+	[InlineData("\"C:\\path\"", true)]
+	[InlineData("\"a\\\"b\"", true)]
+	[InlineData("\"More \\\"This is you\\\" Flavor\"", true)]
+	[InlineData("\"a\"b\"", false)]
+	[InlineData("\"\"", false)]
+	[InlineData("\"a\\\"", false)]
+	[InlineData("\"C:\\path\\\"", false)]
+	[InlineData("\"multi\nline\"", false)]
+	public void QuotedStringMatcherMatchesRegexEngineExactly(string input, bool expected) {
+		var match = CommonRegexes.QuotedString.Match(input);
+		Assert.Equal(expected, match.Success && match.Length == input.Length);
+		Assert.Equal(expected, CommonRegexMatchers.IsQuotedString(input));
 	}
 
 	[Fact]

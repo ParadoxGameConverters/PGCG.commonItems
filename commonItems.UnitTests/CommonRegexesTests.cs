@@ -227,6 +227,22 @@ public sealed class CommonRegexesTests {
 		Assert.Matches(CommonRegexes.QuotedString, @"""1234-abcd=""");
 	}
 
+	[Fact]
+	public void QuotedStringRegexMatchesEscapedQuotes() {
+		Assert.Matches(CommonRegexes.QuotedString, @"""a\""b""");
+		Assert.Matches(CommonRegexes.QuotedString, @"""More \""This is you\"" Flavor""");
+		Assert.Matches(CommonRegexes.QuotedString, @"""C:\Program Files\Steam""");
+		Assert.Matches(CommonRegexes.QuotedString, @"""a\\""");
+	}
+
+	[Fact]
+	public void QuotedStringRegexDoesNotMatchUnescapedInternalQuotes() {
+		Assert.DoesNotMatch(CommonRegexes.QuotedString, @"""a""b""");
+		Assert.DoesNotMatch(CommonRegexes.QuotedString, @"""a\""");
+		Assert.DoesNotMatch(CommonRegexes.QuotedString, @"""C:\path\""");
+		Assert.DoesNotMatch(CommonRegexes.QuotedString, "\"multi\nline\"");
+	}
+
 	[Theory]
 	[InlineData("1.5", true)]
 	[InlineData("-12.34", true)]

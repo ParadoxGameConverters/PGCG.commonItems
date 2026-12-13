@@ -115,9 +115,29 @@ public static class CommonRegexMatchers {
 		return true;
 	}
 
-	// ^"[^\n\"]+"$
+	// ^"(?:[^"\\\n]|\\[^\n])+"$
 	public static bool IsQuotedString(ReadOnlySpan<char> input) {
-		return input.Length > 2 && input[0] == '"' && input[^1] == '"' && input[1..^1].IndexOfAny('\n', '"') < 0;
+		if (input.Length < 3 || input[0] != '"' || input[^1] != '"') {
+			return false;
+		}
+		var inner = input[1..^1];
+		for (var i = 0; i < inner.Length; ++i) {
+			var c = inner[i];
+			if (c == '\n') {
+				return false;
+			}
+			if (c == '\\') {
+				// A backslash escapes the next character, so a quote after an odd run of
+				// backslashes doesn't close the string.
+				if (i + 1 >= inner.Length || inner[i + 1] == '\n') {
+					return false;
+				}
+				++i;
+			} else if (c == '"') {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// ^@[^\s=\{\}\[\]\"]+$
