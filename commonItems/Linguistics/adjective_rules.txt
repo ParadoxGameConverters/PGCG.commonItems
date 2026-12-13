@@ -259,6 +259,7 @@
 {"*Lake City", "*Lake"}, // Salt Lake City
 {"Pontem", "Pontan"}, // via Ad Pontem, with Ad dropped by rewrite
 {"Don Republic", "Don Cossack"},
+{"Mountain Republic", "North Caucasian"},
 {"Generalgouvernement", "South Polish"},
 {"Kuban People's Republic", "Kuban Cossack"},
 {"Protektorat Böhmen und Mähren", "Bohemian"},
@@ -539,6 +540,7 @@
 {"Uranus", "Uranian"},
 {"Veneto", "Venetian"},
 {"zodiac", "zodiacal"},
+{"Dravida Nadu", "Dravidian"},
 {"* Nadu", "*"}, // Tamil Nadu
 {"Iriga", "Irigueño"}, // Iriga
 {"*[c] City", "*[c]ite"}, // Carson City
@@ -668,6 +670,37 @@
 {"Sápmi", "Sámi"},
 {"Unaligned States of America", "American"},
 {"Y Wladfa", "Welsh Argentine"},
+{"Ainu Mosir", "Ainu"},
+{"Arabistan", "Arabistani"},
+{"Baluchistan", "Baluchistani"},
+{"Bukey Orda", "Bukey"},
+{"Carlist Spain", "Carlist"},
+{"Confederation of the Rhine", "Rhenish"},
+{"Confederation of the Equator", "Equatorial"},
+{"Council of Three Fires", "Three Fires"},
+{"Dagestan", "Dagestani"},
+{"Dar al Kuti", "Kutian"},
+{"Don Cossack Host", "Don Cossacks"},
+{"Free State", "Free State"},
+{"Heavenly Kingdom", "Taiping"},
+{"Hindustan", "Hindustani"},
+{"Hudson's Bay Company", "Hudson's Bay"},
+{"Indusstan", "Indusstani"},
+{"Kafiristan", "Kafiri"},
+{"Khmer Loeu", "Loeu"},
+{"Larrakia", "Larrakia"},
+{"Lübeck", "Lubeckian"},
+{"Mari El", "Mari"},
+{"Navajoland", "Navajo"},
+{"Newfoundland", "Newfoundlander"},
+{"Sapmi", "Sami"},
+{"Sidamo", "Sidama"},
+{"South German Federation", "German"},
+{"Tivland", "Tiv"},
+{"Turkestan", "Turkestani"},
+{"United Baltic Provinces", "Baltic"},
+{"Uyghuristan", "Uyghuristani"},
+{"Yue", "Yue"},
 {"* High Priesthood", "*"},
 {"* Caliphate", "Caliphal"},
 {"* Khanate", "*"},
@@ -688,6 +721,8 @@
 {"* Forest", "*"},
 {"* Nation", "*"},
 {"* State", "*"},
+{"* Confederation", "*"},
+{"* Federation", "*"},
 
 // 5 characters
 {"* Kong", "*kongese"}, // Hong Kong
