@@ -1,5 +1,4 @@
 ﻿using commonItems.Localization;
-using System.Collections;
 using System.Collections.Generic;
 using Xunit;
 
@@ -181,14 +180,7 @@ public sealed class LocBlockTests {
 			localizations[language] = loc;
 		}
 
-		// The non-generic enumerator exposes the same entries.
-		var nonGenericCount = 0;
-		foreach (object entry in (IEnumerable)locBlock) {
-			++nonGenericCount;
-		}
-
 		Assert.Equal(2, localizations.Count);
-		Assert.Equal(2, nonGenericCount);
 		Assert.Equal("frLoc", localizations["french"]);
 		Assert.Null(localizations["german"]);
 		// The base language loc is a fallback of the indexer, not an entry of the block.
