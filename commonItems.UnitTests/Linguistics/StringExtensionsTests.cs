@@ -811,6 +811,30 @@ public sealed class StringExtensionsTests {
 	[InlineData("Yue", "Yue")]
 	[InlineData("Antillean Confederation", "Antillean")]
 	[InlineData("North German Federation", "North German")]
+
+	// from Europa Universalis IV countries (countries_l_english.yml)
+	[InlineData("Holy Roman Empire", "Imperial")]
+	[InlineData("Aotearoa", "Aotearoan")]
+	[InlineData("Cahokia", "Cahokia")]
+	[InlineData("Cuzco", "Cuzcoan")]
+	[InlineData("Djerid", "Djeridi")]
+	[InlineData("East India Company", "Company")]
+	[InlineData("Great Horde", "Great Horde")]
+	[InlineData("Hawai'i", "Hawaiian")]
+	[InlineData("Holland", "Dutch")]
+	[InlineData("Kaskaskia", "Kaskaskia")]
+	[InlineData("Kaua'i", "Kauaian")]
+	[InlineData("Navarra", "Navarrese")]
+	[InlineData("O'ahu", "Oahuan")]
+	[InlineData("Port Royal", "Jamaican")]
+	[InlineData("Schleswig", "Schleswigian")]
+	[InlineData("Siena", "Sienese")]
+	[InlineData("The Papal State", "Papal")]
+	[InlineData("Tirol", "Tyrolean")]
+	[InlineData("Trebizond", "Trapezuntine")]
+	[InlineData("Tunis", "Tunisian")]
+	[InlineData("United States", "American")]
+	[InlineData("Vereenigde Oostindische Compagnie", "Dutch")]
 	// ReSharper restore StringLiteralTypo
 	public void GetAdjectiveGeneratesCorrectishAdjective(string noun, string expectedAdjective) {
 		Assert.Equal(expectedAdjective, noun.GetAdjective());
