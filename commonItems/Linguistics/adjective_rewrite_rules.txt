@@ -56,3 +56,40 @@
 
 {"*eón", "*eon"}, // León
 {"* B", "*"}, // Baggabag B
+
+// Greek qualifier forms, mirroring the Latin -ica rewrites above
+{"* Pontike", "Pontic *"}, // Antiocheia Pontike
+{"* Taurike", "Tauric *"}, // Neapolis Taurike
+{"* Kyrenaike", "Cyrenaic *"}, // Apollonia Kyrenaike
+{"* Arabike", "Arabic *"}, // Antiocheia Arabike
+{"* Indike", "Indic *"}, // Nikaia Indike
+{"* Persike", "Persian *"}, // Kyropolis Persike
+{"* Skythike", "Scythian *"}, // Beroe Skythike
+{"* Phoenike", "Phoenician *"}, // Laodikeia Phoenike
+{"* Sintike", "Sintic *"}, // Herakleia Sintike
+{"* Sintica", "Sintic *"}, // Heraclea Sintica
+{"* Baetica", "Baetic *"}, // Mariana Baetica
+{"* Thrake", "Thracian *"}, // Neapolis Thrake
+{"* Euboike", "Euboean *"}, // Oichalia Euboike
+
+// Generic geography words are dropped; the adjective is derived from the remaining name
+{"Mons Alpinus", "Alps"}, // Mons Alpinus -> Alpine, via Alps
+{"* Mons Volcano", "*"}, // Argaeus Mons Volcano
+{"* Mons", "*"}, // Abnoba Mons
+{"Mons *", "*"}, // Mons Seleucus
+{"* Limen", "*"}, // Kalos Limen
+{"* Volcano", "*"}, // Vesuvius Volcano
+{"* Desert", "*"}, // Arabian Desert
+{"* Pass", "*"}, // Banihal Pass
+{"* Highland", "*"}, // Bactrian Highland
+{"* Mountains", "*"}, // Dalmatian Mountains
+{"* Kome", "*"}, // Leuke Kome
+{"* tepe", "*"}, // Arziyayad tepe
+{"* Dzong", "*"}, // Tachok Dzong
+{"* Gates", "*"}, // Cilician Gates
+{"* Akron", "*"}, // Epidion Akron
+{"* Promontorium", "*"}, // Callias Promontorium
+{"Mare *", "*"}, // Mare Internum
+{"Sinus *", "*"}, // Sinus Persicus
+{"Fretum *", "*"}, // Fretum Gaditanum
+{"Oceanus *", "*"}, // Oceanus Atlanticus

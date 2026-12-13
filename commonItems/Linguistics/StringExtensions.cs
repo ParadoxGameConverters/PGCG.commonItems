@@ -39,6 +39,13 @@ public static partial class StringExtensions {
 				continue;
 			}
 
+			// Patterns may also carry a literal prefix before the '*', e.g. "Mare *".
+			var asteriskPos = ending.IndexOf('*');
+			string literalPrefix = asteriskPos > 0 ? ending[..asteriskPos] : string.Empty;
+			if (literalPrefix.Length > 0 && !str.StartsWith(literalPrefix, StringComparison.Ordinal)) {
+				continue;
+			}
+
 			evaluatedEnding = evaluatedEnding[..evaluatedEnding.LastIndexOf(literalEnding, StringComparison.Ordinal)];
 			evaluatedStr = evaluatedStr[..evaluatedStr.LastIndexOf(literalEnding, StringComparison.Ordinal)];
 
@@ -60,7 +67,10 @@ public static partial class StringExtensions {
 				evaluatedStr = evaluatedStr[..^1];
 			}
 
-			string commonPart = evaluatedStr;
+			if (evaluatedStr.Length < literalPrefix.Length) {
+				continue;
+			}
+			string commonPart = evaluatedStr[literalPrefix.Length..];
 
 			var adjective = adjectiveEnding
 				.Replace("*", commonPart)
