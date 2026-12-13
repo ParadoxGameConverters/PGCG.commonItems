@@ -700,6 +700,22 @@ public sealed class StringExtensionsTests {
 	[InlineData("Hadriania", "Hadrian")]
 	[InlineData("Matiania", "Matian")]
 	[InlineData("Sogdian Steppe", "Sogdian")]
+
+	// from Imperator: Rome Terra Indomita mod countries and provinces
+	[InlineData("Kios", "Kiosian")]
+	[InlineData("Ban Chiang", "Ban Chiang")]
+	[InlineData("Issedones", "Issedonian")]
+	[InlineData("Dunhuang", "Dunhuang")]
+	[InlineData("Dunhuang Desert", "Dunhuang")]
+	[InlineData("Desert", "Desert")]
+	[InlineData("Africa Impassable", "Africa")]
+	[InlineData("Hispania Impassable", "Hispania")]
+	[InlineData("Gaima Impassable", "Gaima")]
+	[InlineData("Bohaemeian Forest", "Bohaemeian")]
+	[InlineData("Hedong Forest", "Hedong")]
+	[InlineData("Qi Forest", "Qi")]
+	[InlineData("Avionia Minor", "Lesser Avionian")]
+	[InlineData("Suevia Maior", "Greater Suevian")]
 	// ReSharper restore StringLiteralTypo
 	public void GetAdjectiveGeneratesCorrectishAdjective(string noun, string expectedAdjective) {
 		Assert.Equal(expectedAdjective, noun.GetAdjective());

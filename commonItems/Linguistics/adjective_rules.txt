@@ -611,6 +611,11 @@
 {"Shahristan", "Shahristani"},
 {"Teutonia", "Teutonic"},
 {"Tyre", "Tyrian"},
+{"Ban Chiang", "Ban Chiang"},
+{"Desert", "Desert"},
+{"Dunhuang", "Dunhuang"},
+{"Issedones", "Issedonian"},
+{"Kios", "Kiosian"},
 {"* High Priesthood", "*"},
 {"* Caliphate", "Caliphal"},
 {"* Khanate", "*"},
@@ -627,6 +632,8 @@
 {"* League", "*"},
 {"* Kingdom", "*"},
 {"* Domain", "*"},
+{"* Impassable", "*"},
+{"* Forest", "*"},
 
 // 5 characters
 {"* Kong", "*kongese"}, // Hong Kong

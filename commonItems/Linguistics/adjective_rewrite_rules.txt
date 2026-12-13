@@ -112,6 +112,11 @@
 {"Diospolis *", "*"}, // Diospolis Parva
 {"Apollinopolis *", "*"}, // Apollinopolis Parva
 {"Hermopolis *", "*"}, // Hermopolis Parva
+{"Leptis Minor", "Leptis"}, // Leptis Minor -> Leptian, not Lesser Leptian
+{"Leo Minor", "Leo Minor"}, // constellation, not Lesser Leo
+{"Ursa Major", "Ursa Major"}, // constellation, not Greater Ursa
+{"* Minor", "Lesser *"}, // Avionia Minor
+{"* Maior", "Greater *"}, // Suevia Maior
 
 // Generic geography words are dropped; the adjective is derived from the remaining name
 {"Mons Alpinus", "Alps"}, // Mons Alpinus -> Alpine, via Alps
