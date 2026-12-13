@@ -149,6 +149,7 @@ public sealed class LoggerTests {
 			File.Delete(logFilePath);
 		}
 
+		var originalOut = Console.Out;
 		try {
 			var consoleOutput = new StringWriter();
 			Console.SetOut(consoleOutput);
@@ -156,6 +157,7 @@ public sealed class LoggerTests {
 			try {
 				Logger.Info("File logged message");
 			} finally {
+				Console.SetOut(originalOut);
 				Logger.Configure(); // closes the file and restores console logging
 			}
 
@@ -164,6 +166,7 @@ public sealed class LoggerTests {
 			// Console logging was off while the file appender was configured.
 			Assert.DoesNotContain("File logged message", consoleOutput.ToString());
 		} finally {
+			Console.SetOut(originalOut);
 			Logger.Configure();
 			if (File.Exists(logFilePath)) {
 				File.Delete(logFilePath);

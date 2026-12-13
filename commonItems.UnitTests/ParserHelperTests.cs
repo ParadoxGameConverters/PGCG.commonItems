@@ -436,13 +436,19 @@ public sealed class ParserHelperTests {
 	[Fact]
 	public void GetDoubleWithScriptValuesLogsAndReturnsZeroForUnknownValue() {
 		var output = new StringWriter();
+		var originalOut = Console.Out;
 		Console.SetOut(output);
 
 		var scriptValues = new ScriptValueCollection();
 		scriptValues.LoadScriptValues(modFS, new Defines());
 		var reader = new BufferedReader(" = not_a_script_value");
 
-		var theDouble = reader.GetDouble(scriptValues);
+		double theDouble;
+		try {
+			theDouble = reader.GetDouble(scriptValues);
+		} finally {
+			Console.SetOut(originalOut);
+		}
 
 		Assert.Contains("[WARN] Could not convert string not_a_script_value to double!", output.ToString());
 		Assert.Equal(0, theDouble);
@@ -490,13 +496,19 @@ public sealed class ParserHelperTests {
 	[Fact]
 	public void GetFloatWithScriptValuesLogsAndReturnsZeroForUnknownValue() {
 		var output = new StringWriter();
+		var originalOut = Console.Out;
 		Console.SetOut(output);
 
 		var scriptValues = new ScriptValueCollection();
 		scriptValues.LoadScriptValues(modFS, new Defines());
 		var reader = new BufferedReader(" = not_a_script_value");
 
-		var theFloat = reader.GetFloat(scriptValues);
+		float theFloat;
+		try {
+			theFloat = reader.GetFloat(scriptValues);
+		} finally {
+			Console.SetOut(originalOut);
+		}
 
 		Assert.Contains("[WARN] Could not convert string not_a_script_value to float!", output.ToString());
 		Assert.Equal(0, theFloat);

@@ -679,10 +679,15 @@ public sealed class ParserTests {
 		var modFS = new ModFilesystem(gameRoot, new List<Mod>());
 
 		var output = new StringWriter();
+		var originalOut = Console.Out;
 		Console.SetOut(output);
 
-		var parser = new Parser();
-		parser.ParseGameFolder("common/governments", modFS, "txt", recursive: false, logFilePaths: true);
+		try {
+			var parser = new Parser();
+			parser.ParseGameFolder("common/governments", modFS, "txt", recursive: false, logFilePaths: true);
+		} finally {
+			Console.SetOut(originalOut);
+		}
 
 		Assert.Contains("Parsing file: TestFiles/CK3/game/common/governments/vanilla_governments.txt", output.ToString());
 	}

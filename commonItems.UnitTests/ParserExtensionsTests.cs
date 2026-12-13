@@ -53,11 +53,16 @@ public sealed class ParserExtensionsTests {
 	[Fact]
 	public void UnregisteredItemsAreIgnoredSilently() {
 		var output = new StringWriter();
+		var originalOut = Console.Out;
 		Console.SetOut(output);
 
-		var parser = new Parser();
-		parser.IgnoreUnregisteredItems();
-		parser.ParseStream(new BufferedReader("ignore_me = { a = b } 1 = {}"));
+		try {
+			var parser = new Parser();
+			parser.IgnoreUnregisteredItems();
+			parser.ParseStream(new BufferedReader("ignore_me = { a = b } 1 = {}"));
+		} finally {
+			Console.SetOut(originalOut);
+		}
 
 		Assert.DoesNotContain("Ignoring keyword", output.ToString());
 	}

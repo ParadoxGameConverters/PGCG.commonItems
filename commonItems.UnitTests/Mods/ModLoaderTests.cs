@@ -570,24 +570,35 @@ public sealed class ModLoaderTests {
 
 	[Fact]
 	public void CompressedModsAreSearchedUntilOneMatches() {
-		var uncompressedPath = Path.Combine("mods", "packedmod");
+		var originalDirectory = Environment.CurrentDirectory;
+		var tempPath = Path.Combine(Path.GetTempPath(), $"commonItems-ModLoaderTests-{Guid.NewGuid()}");
+		Directory.CreateDirectory(tempPath);
+		List<Mod> usableMods;
+		bool packedModExtracted;
+		bool brokenModExtracted;
 		try {
+			// Extraction goes to the working directory, so keep it out of the checkout.
+			Environment.CurrentDirectory = tempPath;
 			var incomingMods = new ModList {
 				new("Packed Mod", "mod/packedmod.mod"),
 				new("Broken Packed Mod", "mod/brokenpacked.mod"),
 			};
 
 			var modLoader = new ModLoader();
-			modLoader.LoadMods(TestFilesPath, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
-
-			// The working one is extracted, the broken one is skipped.
-			var mod = Assert.Single(modLoader.UsableMods);
-			Assert.Equal(new Mod("Packed Mod", Path.Combine("mods", "packedmod")), mod);
-			Assert.True(Directory.Exists(uncompressedPath));
+			modLoader.LoadMods(Path.Combine(originalDirectory, TestFilesPath), incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+			usableMods = modLoader.UsableMods;
+			packedModExtracted = Directory.Exists(Path.Combine(tempPath, "mods", "packedmod"));
+			brokenModExtracted = Directory.Exists(Path.Combine(tempPath, "mods", "brokenpacked"));
 		} finally {
-			if (Directory.Exists(uncompressedPath)) {
-				Directory.Delete(uncompressedPath, recursive: true);
-			}
+			Environment.CurrentDirectory = originalDirectory;
+			Directory.Delete(tempPath, recursive: true);
 		}
+
+		// The working one is extracted, the broken one is skipped.
+		var mod = Assert.Single(usableMods);
+		Assert.Equal("Packed Mod", mod.Name);
+		Assert.Equal(Path.Combine("mods", "packedmod"), mod.Path);
+		Assert.True(packedModExtracted);
+		Assert.False(brokenModExtracted);
 	}
 }

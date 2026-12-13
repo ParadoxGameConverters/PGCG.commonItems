@@ -145,11 +145,13 @@ public sealed class ScriptValueCollectionTests {
 	[Fact]
 	public void UnresolvableScriptValuesAreLoggedAndSkipped() {
 		var output = new StringWriter();
+		var originalOut = Console.Out;
 		Console.SetOut(output);
 
 		var gamePath = Path.Combine(Path.GetTempPath(), $"commonItems-ScriptValueCollectionTests-{Guid.NewGuid()}");
 		var scriptValuesPath = Path.Combine(gamePath, "common", "script_values");
 		Directory.CreateDirectory(scriptValuesPath);
+		ScriptValueCollection scriptValueCollection;
 		try {
 			File.WriteAllText(Path.Combine(scriptValuesPath, "values.txt"),
 				"@text_variable = some_text\n" +
@@ -163,23 +165,26 @@ public sealed class ScriptValueCollectionTests {
 
 			var defines = new Defines();
 			defines.LoadDefines(new ModFilesystem(Path.Combine("TestFiles", "CK3", "game"), []));
-			var scriptValueCollection = new ScriptValueCollection();
+			scriptValueCollection = new ScriptValueCollection();
 			scriptValueCollection.LoadScriptValues(new ModFilesystem(gamePath, []), defines);
-
-			Assert.Equal(5d, scriptValueCollection["resolvable"]);
-			Assert.Equal(5d, scriptValueCollection["other_value"]);
-			Assert.False(scriptValueCollection.ContainsKey("from_text_variable"));
-			Assert.False(scriptValueCollection.ContainsKey("from_text_expression"));
-			Assert.False(scriptValueCollection.ContainsKey("unresolvable"));
-			Assert.False(scriptValueCollection.ContainsKey("unresolvable_define"));
-			// The define exists but holds a string, so it cannot become a number.
-			Assert.False(scriptValueCollection.ContainsKey("unresolvable_text_define"));
-			Assert.Contains("The following script values were not loaded: ", output.ToString());
-			Assert.Contains("some_unknown_value", output.ToString());
-			Assert.Contains("define:MissingCategory|MISSING_KEY", output.ToString());
-			Assert.Contains("define:NTest|RELIGION_SACRIFICE", output.ToString());
 		} finally {
+			Console.SetOut(originalOut);
 			Directory.Delete(gamePath, recursive: true);
 		}
+
+		Assert.Equal(5d, scriptValueCollection["resolvable"]);
+		Assert.Equal(5d, scriptValueCollection["other_value"]);
+		Assert.False(scriptValueCollection.ContainsKey("from_text_variable"));
+		Assert.False(scriptValueCollection.ContainsKey("from_text_expression"));
+		Assert.False(scriptValueCollection.ContainsKey("unresolvable"));
+		Assert.False(scriptValueCollection.ContainsKey("unresolvable_define"));
+		// The define exists but holds a string, so it cannot become a number.
+		Assert.False(scriptValueCollection.ContainsKey("unresolvable_text_define"));
+
+		var outputStr = output.ToString();
+		Assert.Contains("The following script values were not loaded: ", outputStr);
+		Assert.Contains("some_unknown_value", outputStr);
+		Assert.Contains("define:MissingCategory|MISSING_KEY", outputStr);
+		Assert.Contains("define:NTest|RELIGION_SACRIFICE", outputStr);
 	}
 }
