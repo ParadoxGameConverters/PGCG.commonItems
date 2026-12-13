@@ -257,7 +257,7 @@
 {"*São Paulo", "*Paulistano"}, // São Paulo
 {"*Şanlıurfa", "*Urfanian"}, // Şanlıurfa
 {"*Lake City", "*Lake"}, // Salt Lake City
-{"Ad Pontem", "Pontan"},
+{"Pontem", "Pontan"}, // via Ad Pontem, with Ad dropped by rewrite
 {"* Republic", "*"}, // Dominican Republic
 {"*kshadweep", "*ccadivian"}, // Lakshadweep
 {"*ford Roxo", "*forroxense"}, // Belford Roxo
