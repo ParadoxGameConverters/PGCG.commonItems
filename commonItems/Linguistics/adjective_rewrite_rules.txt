@@ -93,6 +93,7 @@
 {"Seleucia ad *", "*"}, // Seleucia ad Tigridem
 {"Alexandreia en *", "*"}, // Alexandreia en Indos
 {"Alexandreia kat *", "*"}, // Alexandreia kat Isson
+{"Herakleia Minoa", "Herakleia"}, // Invictus country Herakleia Minoa -> Herakleian
 {"Alexandreia *", "*"}, // Alexandreia Bactriane
 {"Alexandria *", "*"}, // Alexandria Bactriana
 {"Antiocheia *", "*"}, // Antiocheia Chrysaorikos
