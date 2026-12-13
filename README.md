@@ -72,7 +72,7 @@ Helper functions for handling items during parsing:
 
 #### CommonRegexes.cs
 Precompiled regular expressions for common token shapes, usable with RegisterRegex:
-*   Catchall, String, QuotedString
+*   Catchall, String, QuotedString (QuotedString accepts escaped inner quotes, such as `"a\"b"`)
 *   Integer, QuotedInteger, Float, QuotedFloat
 *   Date
 *   Variable (@name), InterpolatedExpression (@[...])

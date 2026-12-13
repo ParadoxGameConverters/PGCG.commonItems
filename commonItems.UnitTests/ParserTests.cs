@@ -229,6 +229,22 @@ public sealed class ParserTests {
 		Assert.Equal("value", test.value);
 	}
 
+	[Fact]
+	public void QuotedStringRegexMatchesKeysWithEscapedQuotes() {
+		var keys = new List<string>();
+		var values = new List<string>();
+		var parser = new Parser();
+		parser.RegisterRegex(CommonRegexes.QuotedString, (reader, key) => {
+			keys.Add(key);
+			values.Add(reader.GetStringOfItem().ToString());
+		});
+
+		parser.ParseStream(new BufferedReader("\"More \\\"This is you\\\" Flavor\"=\"mod/more_this_is_you_flavor.mod\""));
+
+		Assert.Equal(["\"More \\\"This is you\\\" Flavor\""], keys);
+		Assert.Equal(["\"mod/more_this_is_you_flavor.mod\""], values);
+	}
+
 	private sealed class Test5 : Parser {
 		public string key = "";
 		public string? value;

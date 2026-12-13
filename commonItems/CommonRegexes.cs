@@ -42,7 +42,10 @@ public static partial class CommonRegexes {
 	[GeneratedRegex(@"^(?!@)[^\s={}\[\]""]+$")]
 	private static partial Regex GetStringRegex();
 	
-	[GeneratedRegex(@"^""[^\n\""]+""$")]
+	// ^"(?:[^"\\\n]|\\[^\n])+"$
+	// A quote is escaped by the backslash in front of it, so \" is part of the string.
+	// \A and \z keep the regex equivalent to CommonRegexMatchers.IsQuotedString for whole inputs.
+	[GeneratedRegex(@"\A""(?:[^""\\\n]|\\[^\n])+""\z")]
 	private static partial Regex GetQuotedStringRegex();
 	
 	[GeneratedRegex("^@[^\\s=\\{\\}\\[\\]\\\"]+$")]
