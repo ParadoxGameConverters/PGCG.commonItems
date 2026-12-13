@@ -409,4 +409,185 @@ public sealed class ModLoaderTests {
 		Assert.Contains($"Savegame uses mod at {incomingMods[0].Path}", consoleOutput);
 		Assert.Contains("which is not present on disk.", consoleOutput);
 	}
+
+	[Fact]
+	public void NamedModWithoutPathIsReportedAsMissing() {
+		string consoleOutput;
+		List<Mod> usableMods;
+		lock (ConsoleLock) {
+			var output = new StringWriter();
+			var originalOut = Console.Out;
+			Console.SetOut(output);
+			try {
+				// The name is not on disk and no path is given, as in old-style savegames.
+				var modLoader = new ModLoader();
+				modLoader.LoadMods(TestFilesPath, new ModList { new("Absent Mod", string.Empty) }, installedGameVersion, throwForOutOfDateMods: false);
+				usableMods = modLoader.UsableMods;
+				consoleOutput = output.ToString();
+			} finally {
+				Console.SetOut(originalOut);
+			}
+		}
+
+		Assert.Empty(usableMods);
+		Assert.Contains("[WARN] \t\tSavegame uses mod [Absent Mod], which is not present on disk.", consoleOutput);
+	}
+
+	[Fact]
+	public void ModsWithPathToNonModFileAreLocatedByName() {
+		var incomingMods = new ModList {
+			new("The Mod", "mod/not_a_mod_file.txt"), // path from the savegame is stale, so the cached name is used
+		};
+
+		var modLoader = new ModLoader();
+		modLoader.LoadMods(TestFilesPath, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+
+		var mod = Assert.Single(modLoader.UsableMods);
+		Assert.Equal(new Mod("The Mod", Path.Combine(TestFilesPath, "mod", "themod")), mod);
+	}
+
+	[Fact]
+	public void MissingModsDirectoryThrows() {
+		var modLoader = new ModLoader();
+
+		var exception = Assert.Throws<DirectoryNotFoundException>(() => modLoader.LoadMods(
+			"TestFiles/missing_mods_directory", new ModList { new("The Mod", string.Empty) }, installedGameVersion, throwForOutOfDateMods: false));
+
+		Assert.StartsWith("Mods directory path is invalid! Is it at: ", exception.Message);
+	}
+
+	[Fact]
+	public void UnparsableModFilesAreSkippedWithAWarning() {
+		var tempPath = Path.Combine(Path.GetTempPath(), $"commonItems-ModLoaderTests-{Guid.NewGuid()}");
+		string consoleOutput;
+		List<Mod> usableMods;
+		lock (ConsoleLock) {
+			var output = new StringWriter();
+			var originalOut = Console.Out;
+			Console.SetOut(output);
+			try {
+				var modsFolderPath = Path.Combine(tempPath, "mod");
+				Directory.CreateDirectory(modsFolderPath);
+				// A supported_version that isn't a version makes the mod parser throw.
+				File.WriteAllText(Path.Combine(modsFolderPath, "broken_version.mod"),
+					"name=\"Broken Version\"\npath=\"mod/broken_version\"\nsupported_version=\"not a version\"\n");
+
+				var modLoader = new ModLoader();
+				modLoader.LoadMods(tempPath, new ModList { new(string.Empty, "mod/broken_version.mod") }, installedGameVersion, throwForOutOfDateMods: false);
+				usableMods = modLoader.UsableMods;
+				consoleOutput = output.ToString();
+			} finally {
+				Console.SetOut(originalOut);
+				Directory.Delete(tempPath, recursive: true);
+			}
+		}
+
+		Assert.Empty(usableMods);
+		Assert.Contains("Error while caching", consoleOutput);
+		Assert.Contains("Error while reading", consoleOutput);
+	}
+
+	[Fact]
+	public void UnparsableMetadataModsAreSkippedWithAWarning() {
+		var tempPath = Path.Combine(Path.GetTempPath(), $"commonItems-ModLoaderTests-{Guid.NewGuid()}");
+		string consoleOutput;
+		List<Mod> usableMods;
+		lock (ConsoleLock) {
+			var output = new StringWriter();
+			var originalOut = Console.Out;
+			Console.SetOut(output);
+			try {
+				var metadataFolder = Path.Combine(tempPath, "mod", "broken_metadata", ".metadata");
+				Directory.CreateDirectory(metadataFolder);
+				File.WriteAllText(Path.Combine(metadataFolder, "metadata.json"), "this is not json");
+
+				var modLoader = new ModLoader();
+				modLoader.LoadMods(tempPath, new ModList { new(string.Empty, "mod/broken_metadata") }, installedGameVersion, throwForOutOfDateMods: false);
+				usableMods = modLoader.UsableMods;
+				consoleOutput = output.ToString();
+			} finally {
+				Console.SetOut(originalOut);
+				Directory.Delete(tempPath, recursive: true);
+			}
+		}
+
+		Assert.Empty(usableMods);
+		Assert.Contains("Error while caching", consoleOutput);
+		Assert.Contains("Error while reading", consoleOutput);
+	}
+
+	[Fact]
+	public void MetadataModsWithoutANameAreSkippedWithAWarning() {
+		var tempPath = Path.Combine(Path.GetTempPath(), $"commonItems-ModLoaderTests-{Guid.NewGuid()}");
+		string consoleOutput;
+		List<Mod> usableMods;
+		lock (ConsoleLock) {
+			var output = new StringWriter();
+			var originalOut = Console.Out;
+			Console.SetOut(output);
+			try {
+				var metadataFolder = Path.Combine(tempPath, "mod", "nameless_metadata", ".metadata");
+				Directory.CreateDirectory(metadataFolder);
+				File.WriteAllText(Path.Combine(metadataFolder, "metadata.json"), """{ "game_custom_data": {} }""");
+
+				var modLoader = new ModLoader();
+				modLoader.LoadMods(tempPath, new ModList { new(string.Empty, "mod/nameless_metadata") }, installedGameVersion, throwForOutOfDateMods: false);
+				usableMods = modLoader.UsableMods;
+				consoleOutput = output.ToString();
+			} finally {
+				Console.SetOut(originalOut);
+				Directory.Delete(tempPath, recursive: true);
+			}
+		}
+
+		Assert.Empty(usableMods);
+		Assert.Contains("has invalid metadata.", consoleOutput);
+	}
+
+	[Fact]
+	public void ModPointingToAMissingFolderIsReportedWithoutName() {
+		string consoleOutput;
+		List<Mod> usableMods;
+		lock (ConsoleLock) {
+			var output = new StringWriter();
+			var originalOut = Console.Out;
+			Console.SetOut(output);
+			try {
+				// The mod file exists but the folder it points to doesn't.
+				var modLoader = new ModLoader();
+				modLoader.LoadMods(TestFilesPath, new ModList { new(string.Empty, "mod/missingmod.mod") }, installedGameVersion, throwForOutOfDateMods: false);
+				usableMods = modLoader.UsableMods;
+				consoleOutput = output.ToString();
+			} finally {
+				Console.SetOut(originalOut);
+			}
+		}
+
+		Assert.Empty(usableMods);
+		Assert.Contains("[WARN] \t\tMod at mod/missingmod.mod points to mod/missingmod which does not exist! " +
+		                "Skipping at your risk, but this can greatly affect conversion.", consoleOutput);
+	}
+
+	[Fact]
+	public void CompressedModsAreSearchedUntilOneMatches() {
+		var uncompressedPath = Path.Combine("mods", "packedmod");
+		try {
+			var incomingMods = new ModList {
+				new("Packed Mod", "mod/packedmod.mod"),
+				new("Broken Packed Mod", "mod/brokenpacked.mod"),
+			};
+
+			var modLoader = new ModLoader();
+			modLoader.LoadMods(TestFilesPath, incomingMods, installedGameVersion, throwForOutOfDateMods: false);
+
+			// The working one is extracted, the broken one is skipped.
+			var mod = Assert.Single(modLoader.UsableMods);
+			Assert.Equal(new Mod("Packed Mod", Path.Combine("mods", "packedmod")), mod);
+			Assert.True(Directory.Exists(uncompressedPath));
+		} finally {
+			if (Directory.Exists(uncompressedPath)) {
+				Directory.Delete(uncompressedPath, recursive: true);
+			}
+		}
+	}
 }

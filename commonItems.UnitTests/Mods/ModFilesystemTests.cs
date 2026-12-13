@@ -434,4 +434,16 @@ public sealed class ModFilesystemTests {
 			new ModFSFileInfo(fromMod: true, "mod_one_folder/dummy.txt", "TestFiles/ModFilesystem/GetActualFileLocation/mod_one/test_folder/mod_one_folder/dummy.txt"),
 			new ModFSFileInfo(fromMod: true, "mod_two_folder/dummy.txt", "TestFiles/ModFilesystem/GetActualFileLocation/mod_two/test_folder/mod_two_folder/dummy.txt"));
 	}
+
+	[Fact]
+	public void ModFileInfoEqualityComparesAllFields() {
+		var fileInfo = new ModFSFileInfo(fromMod: true, "test_file.txt", "mod/test_file.txt");
+
+		Assert.True(fileInfo == new ModFSFileInfo(fromMod: true, "test_file.txt", "mod/test_file.txt"));
+		Assert.False(fileInfo != new ModFSFileInfo(fromMod: true, "test_file.txt", "mod/test_file.txt"));
+		Assert.True(fileInfo != new ModFSFileInfo(fromMod: false, "test_file.txt", "mod/test_file.txt"));
+		Assert.Equal(fileInfo.GetHashCode(), new ModFSFileInfo(fromMod: true, "test_file.txt", "mod/test_file.txt").GetHashCode());
+		Assert.True(fileInfo.Equals((object)new ModFSFileInfo(fromMod: true, "test_file.txt", "mod/test_file.txt")));
+		Assert.False(fileInfo.Equals("test_file.txt"));
+	}
 }

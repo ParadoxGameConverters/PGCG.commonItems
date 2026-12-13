@@ -1,4 +1,5 @@
 ﻿using commonItems.Collections;
+using System.Collections.Generic;
 using Xunit;
 
 namespace commonItems.UnitTests.Collections;
@@ -9,6 +10,17 @@ public sealed class IdObjectCollectionTests {
 		public string Culture { get; init; } = "roman";
 	}
 	private sealed class Characters : IdObjectCollection<string, Character>;
+
+	[Fact]
+	public void CollectionCanBeBuiltOnProvidedDictionary() {
+		var dictionary = new Dictionary<string, Character> { { "bob", new Character("bob") } };
+		var characters = new IdObjectCollection<string, Character>(dictionary);
+
+		characters.Add(new Character("frank"));
+
+		Assert.Equal(2, characters.Count);
+		Assert.True(dictionary.ContainsKey("frank"));
+	}
 
 	[Fact]
 	public void ObjectsCanBeAddedAndRemoved() {

@@ -330,6 +330,18 @@ public sealed class ColorTests {
 	}
 
 	[Fact]
+	public void ColorRGBAIntsCanBeInitializedFromStream() {
+		var reader = new BufferedReader("= { 64 128 32 0 }");
+		var color = new ColorFactory().GetColor(reader);
+
+		Assert.Equal(64, color.R);
+		Assert.Equal(128, color.G);
+		Assert.Equal(32, color.B);
+		// The fourth component is an alpha fraction, so 0 makes the color fully transparent.
+		Assert.Equal(0, color.A);
+	}
+
+	[Fact]
 	public void ColorInitializationRequiresNonNullToken() {
 		var reader = new BufferedReader("=");
 		Assert.Throws<FormatException>(() => new ColorFactory().GetColor(reader));

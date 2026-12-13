@@ -303,4 +303,34 @@ public sealed class LocDBTests {
 		Assert.Equal(1, lines);
 		Assert.Equal("second_value", locDB.GetLocBlockForKey("KEY")!["second_language"]);
 	}
+
+	[Fact]
+	public void ScrapeLocalizationsWithNoLocalizationFilesReadsNothing() {
+		var output = new StringWriter();
+		Console.SetOut(output);
+
+		var gamePath = Path.Combine(Path.GetTempPath(), $"commonItems-LocDBTests-{Guid.NewGuid()}");
+		Directory.CreateDirectory(gamePath);
+		try {
+			var locDB = new LocDB("english", "french");
+			locDB.ScrapeLocalizations(new ModFilesystem(gamePath, new List<Mod>()));
+
+			Assert.Contains("[INFO] 0 localization lines read.", output.ToString());
+			Assert.Null(locDB.GetLocBlockForKey("KEY"));
+		} finally {
+			Directory.Delete(gamePath, recursive: true);
+		}
+	}
+
+	[Fact]
+	public void ScrapeFileReturnsZeroAndLogsWarningWhenFileCannotBeOpened() {
+		var output = new StringWriter();
+		Console.SetOut(output);
+
+		const string filePath = "TestFiles/Localization/missing_file_l_english.yml";
+		var locDB = new LocDB("english", "french");
+
+		Assert.Equal(0, locDB.ScrapeFile(filePath));
+		Assert.Contains($"[WARN] Could not parse localization file {filePath}: ", output.ToString());
+	}
 }

@@ -1,4 +1,6 @@
 ﻿using commonItems.Localization;
+using System.Collections;
+using System.Collections.Generic;
 using Xunit;
 
 namespace commonItems.UnitTests.Localization;
@@ -165,5 +167,31 @@ public sealed class LocBlockTests {
 		Assert.Equal(" key1: \"\"", locBlock.GetYmlLocLineForLanguage("german"));
 		Assert.Equal(" key1: \"Key 1 loc\"", locBlock.GetYmlLocLineForLanguage("italian"));
 		Assert.Equal(" key1: \"Key 1 loc\"", locBlock.GetYmlLocLineForLanguage("korean"));
+	}
+
+	[Fact]
+	public void LocBlockEnumeratesOnlyExplicitlySetLanguages() {
+		var locBlock = new LocBlock("key1", "english") {
+			["french"] = "frLoc",
+			["german"] = null,
+		};
+
+		var localizations = new Dictionary<string, string?>();
+		foreach (var (language, loc) in locBlock) {
+			localizations[language] = loc;
+		}
+
+		// The non-generic enumerator exposes the same entries.
+		var nonGenericCount = 0;
+		foreach (object entry in (IEnumerable)locBlock) {
+			++nonGenericCount;
+		}
+
+		Assert.Equal(2, localizations.Count);
+		Assert.Equal(2, nonGenericCount);
+		Assert.Equal("frLoc", localizations["french"]);
+		Assert.Null(localizations["german"]);
+		// The base language loc is a fallback of the indexer, not an entry of the block.
+		Assert.False(localizations.ContainsKey("english"));
 	}
 }

@@ -1,6 +1,9 @@
 ﻿using commonItems.Mods;
 using AwesomeAssertions;
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Xunit;
 
 namespace commonItems.UnitTests;
@@ -127,5 +130,55 @@ public sealed class ScriptValueCollectionTests {
 		}
 
 		Assert.True(value4Found);
+	}
+
+	[Fact]
+	public void ValuesContainsLoadedValues() {
+		var scriptValueCollection = new ScriptValueCollection();
+		scriptValueCollection.LoadScriptValues(modFS, new Defines());
+
+		Assert.Contains(3.2d, scriptValueCollection.Values);
+		Assert.Equal(scriptValueCollection.Count, scriptValueCollection.Values.Count());
+	}
+
+	[Fact]
+	public void UnresolvableScriptValuesAreLoggedAndSkipped() {
+		var output = new StringWriter();
+		Console.SetOut(output);
+
+		var gamePath = Path.Combine(Path.GetTempPath(), $"commonItems-ScriptValueCollectionTests-{Guid.NewGuid()}");
+		var scriptValuesPath = Path.Combine(gamePath, "common", "script_values");
+		Directory.CreateDirectory(scriptValuesPath);
+		try {
+			File.WriteAllText(Path.Combine(scriptValuesPath, "values.txt"),
+				"@text_variable = some_text\n" +
+				"resolvable = other_value\n" +
+				"other_value = 5\n" +
+				"from_text_variable = @text_variable\n" +
+				"from_text_expression = @[text_variable]\n" +
+				"unresolvable = some_unknown_value\n" +
+				"unresolvable_define = define:MissingCategory|MISSING_KEY\n" +
+				"unresolvable_text_define = define:NTest|RELIGION_SACRIFICE\n");
+
+			var defines = new Defines();
+			defines.LoadDefines(new ModFilesystem(Path.Combine("TestFiles", "CK3", "game"), []));
+			var scriptValueCollection = new ScriptValueCollection();
+			scriptValueCollection.LoadScriptValues(new ModFilesystem(gamePath, []), defines);
+
+			Assert.Equal(5d, scriptValueCollection["resolvable"]);
+			Assert.Equal(5d, scriptValueCollection["other_value"]);
+			Assert.False(scriptValueCollection.ContainsKey("from_text_variable"));
+			Assert.False(scriptValueCollection.ContainsKey("from_text_expression"));
+			Assert.False(scriptValueCollection.ContainsKey("unresolvable"));
+			Assert.False(scriptValueCollection.ContainsKey("unresolvable_define"));
+			// The define exists but holds a string, so it cannot become a number.
+			Assert.False(scriptValueCollection.ContainsKey("unresolvable_text_define"));
+			Assert.Contains("The following script values were not loaded: ", output.ToString());
+			Assert.Contains("some_unknown_value", output.ToString());
+			Assert.Contains("define:MissingCategory|MISSING_KEY", output.ToString());
+			Assert.Contains("define:NTest|RELIGION_SACRIFICE", output.ToString());
+		} finally {
+			Directory.Delete(gamePath, recursive: true);
+		}
 	}
 }

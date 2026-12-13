@@ -164,6 +164,18 @@ public sealed class StringOfItemTests {
 		Assert.Equal(str, new StringOfItem(str).ToString());
 	}
 
+	[Fact]
+	public void StringOfItemKeepsUnclosedContentUpToTheEndOfTheStream() {
+		var reader = new BufferedReader("= { abc");
+		var theItem = reader.GetStringOfItem();
+		Assert.Equal("{ abc", theItem.ToString());
+
+		// An escaped quote doesn't close the string, so the closing brace is never reached either.
+		reader = new BufferedReader("= { a = \"b\\\"");
+		theItem = reader.GetStringOfItem();
+		Assert.Equal("{ a = \"b\\\"", theItem.ToString());
+	}
+
 	[Theory]
 	[InlineData("string")]
 	[InlineData("2")]

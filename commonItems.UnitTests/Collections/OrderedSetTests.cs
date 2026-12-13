@@ -154,4 +154,72 @@ public sealed class OrderedSetTests {
 
 		set.Should().Equal(1, 2, 4, 5, 7, 8);
 	}
+
+	[Fact]
+	public void IntersectWithOnEmptySetKeepsItEmpty() {
+		var set = new OrderedSet<int>();
+		set.IntersectWith(new List<int> {1, 2});
+
+		Assert.Empty(set);
+	}
+
+	[Fact]
+	public void IsProperSubsetOfReturnsFalseWhenOtherSetHasMissingItems() {
+		var set = new OrderedSet<int> {1, 2};
+		var otherSet = new List<int> {1, 3, 4};
+
+		Assert.False(set.IsProperSubsetOf(otherSet));
+	}
+
+	[Fact]
+	public void IsProperSupersetOfReturnsFalseWhenAnItemIsMissing() {
+		var set = new OrderedSet<int> {1, 2, 3};
+		var otherSet = new List<int> {1, 4};
+
+		Assert.False(set.IsProperSupersetOf(otherSet));
+	}
+
+	[Fact]
+	public void IsSubsetOfReturnsFalseWhenOtherSetIsSmaller() {
+		var set = new OrderedSet<int> {1, 2, 3};
+		var otherSet = new List<int> {1, 2};
+
+		Assert.False(set.IsSubsetOf(otherSet));
+	}
+
+	[Fact]
+	public void IsSubsetOfReturnsFalseWhenAnItemIsMissingFromAnEquallySizedSet() {
+		var set = new OrderedSet<int> {1, 2, 3};
+		var otherSet = new List<int> {1, 2, 4};
+
+		Assert.False(set.IsSubsetOf(otherSet));
+	}
+
+	[Fact]
+	public void SetEqualsReturnsFalseForSetsOfTheSameSizeWithDifferentItems() {
+		var set = new OrderedSet<int> {1, 2, 3};
+		var otherSet = new List<int> {1, 2, 4};
+
+		Assert.False(set.SetEquals(otherSet));
+	}
+
+	[Fact]
+	public void CopyToCopiesElementsInInsertionOrder() {
+		var set = new OrderedSet<int> {1, 5, 2};
+		var array = new int[3];
+
+		set.CopyTo(array, 0);
+
+		Assert.Equal(new[] {1, 5, 2}, array);
+	}
+
+	[Fact]
+	public void AddThroughTheCollectionInterfaceAddsElement() {
+		var set = new OrderedSet<int>();
+		ICollection<int> collection = set;
+
+		collection.Add(3);
+
+		set.Should().Equal(3);
+	}
 }

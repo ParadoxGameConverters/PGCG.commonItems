@@ -159,4 +159,14 @@ public sealed class ModParserTests {
 
 		Assert.Equal("updated_path", theModFile.Path);
 	}
+
+	[Fact]
+	public void EqualModsHaveEqualHashCodes() {
+		var mod = new Mod("The Mod", "mod/themod");
+		var equalMod = new Mod("The Mod", "mod/themod");
+		var otherPathMod = new Mod("The Mod", "mod/othermod");
+
+		Assert.Equal(mod.GetHashCode(), equalMod.GetHashCode());
+		Assert.NotEqual(mod.GetHashCode(), otherPathMod.GetHashCode());
+	}
 }
