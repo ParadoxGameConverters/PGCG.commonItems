@@ -591,6 +591,26 @@
 {"Tabaristan", "Tabaristani"},
 {"West-Tokharestan", "West-Tokharestani"},
 {"Zabulistan", "Zabulistani"},
+{"'Aad", "Aadite"},
+{"Barbarians", "Barbarian"},
+{"Dalhi", "Dalhian"},
+{"Epidauros", "Epidaurian"},
+{"Epidaurum", "Epidaurian"},
+{"Inde", "Indian"},
+{"Intimilia", "Intimilian"},
+{"Kindah", "Kindite"},
+{"Leptis Minor", "Leptian"},
+{"Lepontia", "Lepontine"},
+{"Mardastan", "Mardastani"},
+{"Massilia", "Massiliot"},
+{"Mercenaries", "Mercenary"},
+{"Miletos", "Milesian"},
+{"Oreos", "Oreosian"},
+{"Rebels", "Rebel"},
+{"Senones", "Senonian"},
+{"Shahristan", "Shahristani"},
+{"Teutonia", "Teutonic"},
+{"Tyre", "Tyrian"},
 {"* High Priesthood", "*"},
 {"* Caliphate", "Caliphal"},
 {"* Khanate", "*"},
@@ -604,6 +624,9 @@
 {"* Horde", "*"},
 {"* Road", "*"},
 {"* Route", "*"},
+{"* League", "*"},
+{"* Kingdom", "*"},
+{"* Domain", "*"},
 
 // 5 characters
 {"* Kong", "*kongese"}, // Hong Kong
@@ -625,6 +648,7 @@
 {"*enice", "*enetian"}, // Venice
 {"*iacán", "*ichi"}, // Culiacán
 {"*ianum", "*ian"}, // Bovianum
+{"*iania", "*ian"}, // Hadriania
 {"*idale", "*idilian"}, // Armidale
 {"*istan", "*"}, // Tajikistan
 {"*geles", "*gelino"}, // Angeles
@@ -840,6 +864,7 @@
 {"*mont", "*montarian"}, // Polmont
 {"*myra", "*myrene"}, // Palmyra
 {"*nada", "*nadan"}, // Granada
+{"*nadu", "*nadu"},
 {"*naji", "*njimite"}, // Panaji
 {"*naka", "*nakade"}, // Larnaka
 {"*nang", "*nangite"}, // Penang
@@ -848,6 +873,7 @@
 {"*ieia", "*ian"}, // Tamieia
 {"*neia", "*nean"}, // Mantineia
 {"*nich", "*nchner"}, // Munich
+{"*anis", "*an"}, // Celtianis
 {"*nisa", "*nisanian"}, // Manisa
 {"*nium", "*nian"}, // Lavinium, generic; Samnium is an exception below
 {"*ngal", "*ngali"}, // West Bengal
