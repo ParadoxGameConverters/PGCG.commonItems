@@ -24,65 +24,76 @@ public static partial class StringExtensions {
 	}
 
 	private static string ApplyAdjectiveRules(this string str, OrderedDictionary<string, string> rules, bool multipleIterations = false) {
-		const string consonantPlaceholder = "[c]";
-		const string vowelPlaceholder = "[v]";
 		foreach (var (ending, adjectiveEnding) in rules) {
-			var evaluatedStr = str;
-			var evaluatedEnding = ending;
-
-			string consonant = string.Empty;
-			string vowel = string.Empty;
-
-			var asteriskOrClosingBracketPos = ending.LastIndexOfAny(['*', ']']);
-			string literalEnding = ending[(asteriskOrClosingBracketPos + 1)..];
-			if (!str.EndsWith(literalEnding, StringComparison.Ordinal)) {
+			if (!TryApplyAdjectiveRule(str, ending, adjectiveEnding, out var adjective)) {
 				continue;
 			}
-
-			// Patterns may also carry a literal prefix before the '*', e.g. "Mare *".
-			var asteriskPos = ending.IndexOf('*');
-			string literalPrefix = asteriskPos > 0 ? ending[..asteriskPos] : string.Empty;
-			if (literalPrefix.Length > 0 && !str.StartsWith(literalPrefix, StringComparison.Ordinal)) {
-				continue;
-			}
-
-			evaluatedEnding = evaluatedEnding[..evaluatedEnding.LastIndexOf(literalEnding, StringComparison.Ordinal)];
-			evaluatedStr = evaluatedStr[..evaluatedStr.LastIndexOf(literalEnding, StringComparison.Ordinal)];
-
-			if (evaluatedEnding.EndsWith(consonantPlaceholder)) {
-				char previousChar = evaluatedStr[^1];
-				if (!previousChar.IsConsonant()) {
-					continue;
-				}
-
-				consonant = previousChar.ToString();
-				evaluatedStr = evaluatedStr[..^1];
-			} else if (evaluatedEnding.EndsWith(vowelPlaceholder)) {
-				char previousChar = evaluatedStr[^1];
-				if (!previousChar.IsVowel()) {
-					continue;
-				}
-
-				vowel = previousChar.ToString();
-				evaluatedStr = evaluatedStr[..^1];
-			}
-
-			if (evaluatedStr.Length < literalPrefix.Length) {
-				continue;
-			}
-			string commonPart = evaluatedStr[literalPrefix.Length..];
-
-			var adjective = adjectiveEnding
-				.Replace("*", commonPart)
-				.Replace("[c]", consonant)
-				.Replace("[v]", vowel);
-			
 			if (multipleIterations && adjective != str) {
 				return adjective.ApplyAdjectiveRules(rules, multipleIterations);
 			}
 			return adjective;
 		}
-		
+		return ApplyAdjectiveFallback(str, rules, multipleIterations);
+	}
+
+	private static bool TryApplyAdjectiveRule(string str, string ending, string adjectiveEnding, out string adjective) {
+		const string consonantPlaceholder = "[c]";
+		const string vowelPlaceholder = "[v]";
+		adjective = string.Empty;
+
+		var evaluatedStr = str;
+		var evaluatedEnding = ending;
+
+		string consonant = string.Empty;
+		string vowel = string.Empty;
+
+		var asteriskOrClosingBracketPos = ending.LastIndexOfAny(['*', ']']);
+		string literalEnding = ending[(asteriskOrClosingBracketPos + 1)..];
+		if (!str.EndsWith(literalEnding, StringComparison.Ordinal)) {
+			return false;
+		}
+
+		// Patterns may also carry a literal prefix before the '*', e.g. "Mare *".
+		var asteriskPos = ending.IndexOf('*');
+		string literalPrefix = asteriskPos > 0 ? ending[..asteriskPos] : string.Empty;
+		if (literalPrefix.Length > 0 && !str.StartsWith(literalPrefix, StringComparison.Ordinal)) {
+			return false;
+		}
+
+		evaluatedEnding = evaluatedEnding[..evaluatedEnding.LastIndexOf(literalEnding, StringComparison.Ordinal)];
+		evaluatedStr = evaluatedStr[..evaluatedStr.LastIndexOf(literalEnding, StringComparison.Ordinal)];
+
+		if (evaluatedEnding.EndsWith(consonantPlaceholder)) {
+			char previousChar = evaluatedStr[^1];
+			if (!previousChar.IsConsonant()) {
+				return false;
+			}
+
+			consonant = previousChar.ToString();
+			evaluatedStr = evaluatedStr[..^1];
+		} else if (evaluatedEnding.EndsWith(vowelPlaceholder)) {
+			char previousChar = evaluatedStr[^1];
+			if (!previousChar.IsVowel()) {
+				return false;
+			}
+
+			vowel = previousChar.ToString();
+			evaluatedStr = evaluatedStr[..^1];
+		}
+
+		if (evaluatedStr.Length < literalPrefix.Length) {
+			return false;
+		}
+		string commonPart = evaluatedStr[literalPrefix.Length..];
+
+		adjective = adjectiveEnding
+			.Replace("*", commonPart)
+			.Replace("[c]", consonant)
+			.Replace("[v]", vowel);
+		return true;
+	}
+
+	private static string ApplyAdjectiveFallback(string str, OrderedDictionary<string, string> rules, bool multipleIterations) {
 		if (multipleIterations) {
 			return str;
 		}
@@ -96,7 +107,7 @@ public static partial class StringExtensions {
 		if (trimmedStr != str) {
 			return trimmedStr.ApplyAdjectiveRules(rules, multipleIterations);
 		}
-			
+
 		// fallback
 		Logger.Warn($"No matching adjective rule found for \"{str}\"!");
 		return $"{str}ite";
