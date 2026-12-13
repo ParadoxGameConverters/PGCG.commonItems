@@ -260,7 +260,6 @@
 {"Pontem", "Pontan"}, // via Ad Pontem, with Ad dropped by rewrite
 {"Don Republic", "Don Cossack"},
 {"Mountain Republic", "North Caucasian"},
-{"Holy Roman Empire", "Imperial"},
 {"Generalgouvernement", "South Polish"},
 {"Kuban People's Republic", "Kuban Cossack"},
 {"Protektorat Böhmen und Mähren", "Bohemian"},

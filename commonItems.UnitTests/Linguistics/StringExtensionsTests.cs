@@ -813,7 +813,7 @@ public sealed class StringExtensionsTests {
 	[InlineData("North German Federation", "North German")]
 
 	// from Europa Universalis IV countries (countries_l_english.yml)
-	[InlineData("Holy Roman Empire", "Imperial")]
+	[InlineData("Holy Roman Empire", "Holy Roman")] // not EU4's "Imperial"
 	[InlineData("Aotearoa", "Aotearoan")]
 	[InlineData("Cahokia", "Cahokia")]
 	[InlineData("Cuzco", "Cuzcoan")]
