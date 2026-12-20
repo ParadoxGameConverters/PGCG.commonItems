@@ -13,9 +13,10 @@ public sealed class ConcurrentIdObjectCollectionTests {
 
 	[Fact]
 	public void ObjectsCanBeAddedAndRetrieved() {
+#pragma warning disable IDE0028 // Simplify collection initialization
 		var characters = new ConcurrentIdObjectCollection<int, TestCharacter>();
-
 		characters.Add(new TestCharacter(1));
+#pragma warning restore IDE0028 // Simplify collection initialization
 		characters.AddOrReplace(new TestCharacter(2, "greek"));
 
 		Assert.Equal(2, characters.Count);
