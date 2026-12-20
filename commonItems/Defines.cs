@@ -11,7 +11,7 @@ public class Defines {
 		var categoriesParser = new Parser();
 		categoriesParser.RegisterRegex(CommonRegexes.String, (categoryReader, categoryName) => {
 			if (!defines.TryGetValue(categoryName, out var category)) {
-				category = new();
+				category = [];
 				defines[categoryName] = category;
 			}
 			

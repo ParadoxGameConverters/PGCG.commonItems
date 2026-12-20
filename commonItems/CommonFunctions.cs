@@ -75,16 +75,16 @@ public static class CommonFunctions {
 	// Ordinal suffix lookup table by language
 	private static readonly Dictionary<string, Func<int, string>> OrdinalSuffixRules = new(StringComparer.OrdinalIgnoreCase) {
 		{ "english", GetEnglishOrdinalSuffix },
-		{ "catalan", _ => "n" },
-		{ "chinese", _ => "." },
-		{ "simp_chinese", _ => "." },
-		{ "dutch", _ => "e" },
+		{ "catalan", static _ => "n" },
+		{ "chinese", static _ => "." },
+		{ "simp_chinese", static _ => "." },
+		{ "dutch", static _ => "e" },
 		{ "french", GetFrenchOrdinalSuffix },
-		{ "german", _ => "." },
-		{ "italian", _ => "º" },
-		{ "japanese", _ => "番" },
-		{ "portuguese", _ => "º" },
-		{ "russian", _ => "-й" },
+		{ "german", static _ => "." },
+		{ "italian", static _ => "º" },
+		{ "japanese", static _ => "番" },
+		{ "portuguese", static _ => "º" },
+		{ "russian", static _ => "-й" },
 		{ "spanish", GetSpanishOrdinalSuffix },
 	};
 

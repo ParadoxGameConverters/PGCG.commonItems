@@ -12,7 +12,7 @@ public class LocBlock : IIdentifiable<string>, IEnumerable<KeyValuePair<string, 
 	public LocBlock(string locKey, string baseLanguage) {
 		Id = locKey;
 		this.baseLanguage = baseLanguage;
-		localizations = new Dictionary<string, string?>();
+		localizations = [];
 	}
 
 	public LocBlock(string locKey, LocBlock otherBlock) {

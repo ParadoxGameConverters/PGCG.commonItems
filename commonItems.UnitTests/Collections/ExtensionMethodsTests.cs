@@ -10,7 +10,7 @@ public sealed class ExtensionMethodsTests {
 	public void RemoveWhereRemovesElementsFromList() {
 		var list = new List<int> {1, 2, 3, 4, 5, 6};
 
-		list.RemoveWhere(i => i % 2 == 0);
+		list.RemoveWhere(static i => i % 2 == 0);
 
 		list.Should().Equal(1, 3, 5);
 	}
@@ -19,7 +19,7 @@ public sealed class ExtensionMethodsTests {
 	public void RemoveWhereRemovesElementsFromNonListCollection() {
 		ICollection<int> collection = new HashSet<int> {1, 2, 3, 4, 5, 6};
 
-		collection.RemoveWhere(i => i % 2 == 0);
+		collection.RemoveWhere(static i => i % 2 == 0);
 
 		collection.Should().BeEquivalentTo(new[] {1, 3, 5});
 	}

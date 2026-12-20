@@ -237,7 +237,7 @@ public sealed class ModFilesystem {
 			}
 
 			if (PathIsReplaced(path, mod.ReplacedFolders)) {
-				return foundFiles.Select(f => f.Value).ToList();
+				return [.. foundFiles.Select(static f => f.Value)];
 			}
 		}
 
